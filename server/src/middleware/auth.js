@@ -26,7 +26,7 @@ const protect = asyncHandler(async (req, res, next) => {
 
 /** Only interns (role CANDIDATE with an Intern record). Attaches req.intern */
 const requireIntern = asyncHandler(async (req, res, next) => {
-  if (req.user.role !== 'CANDIDATE') {
+  if (req.user.role !== 'INTERN') {
     throw httpError(403, 'This dashboard is only available to interns');
   }
 

@@ -22,6 +22,7 @@ require('./models/AnnouncementRead');
 require('./models/Stipend');
 require('./models/Feedback');
 require('./models/AiInsight');
+require('./models/SchedulerLock');
 require('./models/VirtualId');
 require('./models/Certification');
 require('./models/DomainCertification');
@@ -30,15 +31,21 @@ require('./models/Notification');
 require('./models/AuditLog');
 
 const { UPLOAD_ROOT } = require('./middleware/upload');
+
 const {
   notFound,
   errorHandler
 } = require('./middleware/errorHandler');
 
-// 3. Initialize Express application
+// 3. Import weekly AI scheduler
+const {
+  startWeeklyAIScheduler
+} = require('./services/weeklyScheduler');
+
+// 4. Initialize Express application
 const app = express();
 
-// 4. Configure CORS
+// 5. Configure CORS
 const allowedOrigins = (
   process.env.CLIENT_URL || 'http://localhost:5173'
 )
@@ -47,36 +54,44 @@ const allowedOrigins = (
 
 app.use(cors({ origin: allowedOrigins }));
 
-// 5. Configure body parsing
+// 6. Configure body parsing
 app.use(express.json());
 
-// 6. Serve uploaded files
+// 7. Serve uploaded files
 app.use('/uploads', express.static(UPLOAD_ROOT));
 
-// 7. Default route
+// 8. Default route
 app.get('/', (req, res) => {
   res.send('InternCloud API is running...');
 });
 
-// 8. Register API routes
+// 9. Register API routes
 app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/intern', require('./routes/internRoutes'));
 app.use('/api/public', require('./routes/publicRoutes'));
 
-// 9. Error handling (must be last)
+// 10. Error handling (must be last)
 app.use(notFound);
 app.use(errorHandler);
 
-// 10. Start server after successful MongoDB connection
+// 11. Start server after successful MongoDB connection
 const PORT = process.env.PORT || 5000;
 
 const startServer = async () => {
   try {
+    // Connect MongoDB first
     await connectDB();
 
+    console.log('MongoDB connected successfully');
+
+    // Register weekly AI scheduler after DB connection
+    startWeeklyAIScheduler();
+
+    // Start Express server
     app.listen(PORT, () => {
       console.log(`🚀 Server running on port ${PORT}`);
     });
+
   } catch (error) {
     console.error('❌ Server startup failed:', error.message);
     process.exit(1);

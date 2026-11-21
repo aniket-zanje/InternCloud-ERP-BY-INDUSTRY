@@ -1,4 +1,6 @@
+
 const mongoose = require('mongoose');
+const AiInsight = require('../models/AiInsight');
 const Task = require('../models/Task');
 const TaskSubmission = require('../models/TaskSubmission');
 const User = require('../models/User');
@@ -13,12 +15,12 @@ const { ensureVirtualId } = require('../utils/virtualId');
 const { getMetrics, buildCriteria } = require('../utils/internMetrics');
 const { getAttendanceSummary } = require('../utils/attendance');
 const { SUBMITTABLE, uiStatus } = require('../utils/taskStatus');
-const { getStaticAi } = require('../utils/staticAi');
 const { removeUploaded } = require('../middleware/upload');
 
 /* ------------------------------------------------------------------ */
-/* GET /api/intern/profile  -> header, sidebar, Virtual ID card         */
+/* GET /api/intern/profile -> header, sidebar, Virtual ID card         */
 /* ------------------------------------------------------------------ */
+
 exports.getProfile = asyncHandler(async (req, res) => {
   const ctx = await getInternContext(req);
   const { user, intern, org, mentor } = ctx;
@@ -65,23 +67,29 @@ exports.getProfile = asyncHandler(async (req, res) => {
 });
 
 /* ------------------------------------------------------------------ */
-/* PUT /api/intern/profile/photo   (multipart: photo)                   */
+/* PUT /api/intern/profile/photo (multipart: photo)                    */
 /* ------------------------------------------------------------------ */
+
 exports.updatePhoto = asyncHandler(async (req, res) => {
   if (!req.file) throw httpError(400, 'Please choose an image');
 
   const previous = req.user.profileImage;
   const photo = `/uploads/profile/${req.file.filename}`;
 
-  await User.updateOne({ _id: req.user._id }, { profileImage: photo });
+  await User.updateOne(
+    { _id: req.user._id },
+    { profileImage: photo }
+  );
+
   removeUploaded(previous);
 
   res.json({ photo });
 });
 
 /* ------------------------------------------------------------------ */
-/* GET /api/intern/overview                                             */
+/* GET /api/intern/overview                                            */
 /* ------------------------------------------------------------------ */
+
 exports.getOverview = asyncHandler(async (req, res) => {
   const ctx = await getInternContext(req);
   const m = await getMetrics(ctx);
@@ -90,7 +98,11 @@ exports.getOverview = asyncHandler(async (req, res) => {
   const upcoming = m.tasks
     .filter((t) => SUBMITTABLE.includes(t.status))
     .slice(0, 3)
-    .map((t) => ({ id: t._id, title: t.title, dueDate: toKey(t.dueDate) }));
+    .map((t) => ({
+      id: t._id,
+      title: t.title,
+      dueDate: toKey(t.dueDate)
+    }));
 
   res.json({
     stats: {
@@ -111,8 +123,9 @@ exports.getOverview = asyncHandler(async (req, res) => {
 });
 
 /* ------------------------------------------------------------------ */
-/* GET /api/intern/tasks                                                */
+/* GET /api/intern/tasks                                               */
 /* ------------------------------------------------------------------ */
+
 exports.getTasks = asyncHandler(async (req, res) => {
   const { intern } = req;
   const today = todayKey();
@@ -132,11 +145,16 @@ exports.getTasks = asyncHandler(async (req, res) => {
     .sort({ attemptNumber: -1 })
     .lean();
 
-  // newest attempt first, so the first hit per task is the latest one
+  // Newest attempt first, so the first hit per task is the latest one.
   const byTask = new Map();
+
   for (const s of submissions) {
     const k = String(s.taskId);
-    if (!byTask.has(k)) byTask.set(k, []);
+
+    if (!byTask.has(k)) {
+      byTask.set(k, []);
+    }
+
     byTask.get(k).push(s);
   }
 
@@ -156,42 +174,61 @@ exports.getTasks = asyncHandler(async (req, res) => {
       description: t.description,
       priority: t.priority,
       dueDate: dueKey,
-      status, // pending | submitted | reviewed
+      status,
       rawStatus: t.status,
       canSubmit,
       overdue: canSubmit && dueKey < today,
       expired: t.status === 'EXPIRED',
-      revisionRequested: !!reviewed && ['REVISION_REQUIRED', 'REJECTED'].includes(reviewed.reviewStatus) && canSubmit,
+      revisionRequested:
+        !!reviewed &&
+        ['REVISION_REQUIRED', 'REJECTED'].includes(reviewed.reviewStatus) &&
+        canSubmit,
       attempts: list.length,
       submittedAt: latest ? toKey(latest.submittedAt) : null,
-      score: status === 'reviewed' && reviewed?.score != null ? reviewed.score : null,
+      score:
+        status === 'reviewed' && reviewed?.score != null
+          ? reviewed.score
+          : null,
       feedback: reviewed?.mentorComment || null
     };
   });
 
   const count = (s) => items.filter((t) => t.status === s).length;
+
   res.json({
     tasks: items,
-    counts: { all: items.length, pending: count('pending'), submitted: count('submitted'), reviewed: count('reviewed') }
+    counts: {
+      all: items.length,
+      pending: count('pending'),
+      submitted: count('submitted'),
+      reviewed: count('reviewed')
+    }
   });
 });
 
 /* ------------------------------------------------------------------ */
-/* POST /api/intern/tasks/:taskId/submit  (multipart: file, link, notes) */
+/* POST /api/intern/tasks/:taskId/submit                               */
 /* ------------------------------------------------------------------ */
+
 exports.submitTask = asyncHandler(async (req, res) => {
   const { intern, user } = req;
-  const uploaded = req.file ? `/uploads/submissions/${req.file.filename}` : null;
+  const uploaded = req.file
+    ? `/uploads/submissions/${req.file.filename}`
+    : null;
+
   const discardUpload = () => removeUploaded(uploaded);
 
   try {
-    if (!mongoose.isValidObjectId(req.params.taskId)) throw httpError(400, 'Invalid task');
+    if (!mongoose.isValidObjectId(req.params.taskId)) {
+      throw httpError(400, 'Invalid task');
+    }
 
     const task = await Task.findOne({
       _id: req.params.taskId,
       internId: intern._id,
       organizationId: intern.organizationId
     });
+
     if (!task) throw httpError(404, 'Task not found');
 
     if (!SUBMITTABLE.includes(task.status)) {
@@ -199,16 +236,28 @@ exports.submitTask = asyncHandler(async (req, res) => {
         task.status === 'EXPIRED'
           ? 'This task has expired. Please contact your mentor.'
           : 'This task has already been submitted.';
+
       throw httpError(409, reason);
     }
 
     const link = String(req.body.link || '').trim();
     const notes = String(req.body.notes || '').trim();
 
-    if (link && !/^https?:\/\/\S+$/i.test(link)) throw httpError(400, 'Please enter a valid link starting with http:// or https://');
-    if (!uploaded && !link) throw httpError(400, 'Upload a file or share a link');
+    if (link && !/^https?:\/\/\S+$/i.test(link)) {
+      throw httpError(
+        400,
+        'Please enter a valid link starting with http:// or https://'
+      );
+    }
 
-    const last = await TaskSubmission.findOne({ taskId: task._id, internId: intern._id }).sort({ attemptNumber: -1 });
+    if (!uploaded && !link) {
+      throw httpError(400, 'Upload a file or share a link');
+    }
+
+    const last = await TaskSubmission.findOne({
+      taskId: task._id,
+      internId: intern._id
+    }).sort({ attemptNumber: -1 });
 
     const submission = await TaskSubmission.create({
       organizationId: intern.organizationId,
@@ -221,9 +270,12 @@ exports.submitTask = asyncHandler(async (req, res) => {
       reviewStatus: 'PENDING'
     });
 
-    await Task.updateOne({ _id: task._id }, { status: 'SUBMITTED' });
+    await Task.updateOne(
+      { _id: task._id },
+      { status: 'SUBMITTED' }
+    );
 
-    // Side effects must never fail the submission
+    // Side effects must never fail the submission.
     try {
       await Promise.all([
         Notification.create({
@@ -236,6 +288,7 @@ exports.submitTask = asyncHandler(async (req, res) => {
           relatedEntityId: task._id,
           relatedEntityType: 'Task'
         }),
+
         AuditLog.create({
           organizationId: intern.organizationId,
           performedBy: user._id,
@@ -243,7 +296,10 @@ exports.submitTask = asyncHandler(async (req, res) => {
           module: 'TASKS',
           entityId: submission._id,
           entityType: 'TaskSubmission',
-          newValue: { taskId: task._id, attemptNumber: submission.attemptNumber },
+          newValue: {
+            taskId: task._id,
+            attemptNumber: submission.attemptNumber
+          },
           ipAddress: req.ip
         })
       ]);
@@ -251,7 +307,10 @@ exports.submitTask = asyncHandler(async (req, res) => {
       console.error('Post-submit side effects failed:', e.message);
     }
 
-    res.status(201).json({ message: 'Work submitted successfully', attemptNumber: submission.attemptNumber });
+    res.status(201).json({
+      message: 'Work submitted successfully',
+      attemptNumber: submission.attemptNumber
+    });
   } catch (err) {
     discardUpload();
     throw err;
@@ -259,17 +318,19 @@ exports.submitTask = asyncHandler(async (req, res) => {
 });
 
 /* ------------------------------------------------------------------ */
-/* GET /api/intern/attendance                                           */
+/* GET /api/intern/attendance                                          */
 /* ------------------------------------------------------------------ */
+
 exports.getAttendance = asyncHandler(async (req, res) => {
   const a = await getAttendanceSummary(req.intern);
+
   res.json({
     startDate: a.startKey,
     endDate: a.endKey,
     today: a.today,
     records: a.records,
     stats: {
-      present: a.present + a.halfDay, // half days are shown as "present"
+      present: a.present + a.halfDay,
       halfDay: a.halfDay,
       absent: a.absent,
       leave: a.leave,
@@ -280,13 +341,122 @@ exports.getAttendance = asyncHandler(async (req, res) => {
 });
 
 /* ------------------------------------------------------------------ */
-/* GET /api/intern/ai-score   (STATIC for now - see utils/staticAi.js)  */
+/* GET /api/intern/ai-score                                            */
+/* Latest weekly report + performance history + cumulative average   */
 /* ------------------------------------------------------------------ */
+
 exports.getAiScore = asyncHandler(async (req, res) => {
-  const att = await getAttendanceSummary(req.intern);
-  const ai = getStaticAi();
+  const { intern } = req;
+
+  // Fetch the latest weekly report and report history.
+  const [report, history] = await Promise.all([
+    AiInsight.findOne({
+      organizationId: intern.organizationId,
+      internId: intern._id
+    })
+      .sort({ weekStart: -1, generatedAt: -1 })
+      .lean(),
+
+    AiInsight.find({
+      organizationId: intern.organizationId,
+      internId: intern._id
+    })
+      .sort({ weekStart: 1, generatedAt: 1 })
+      .select('score weekStart weekEnd')
+      .lean()
+  ]);
+
+  // No weekly report has been generated yet.
+  if (!report) {
+    return res.json({
+      score: null,
+      level: 'Not Available',
+      message: 'Your first weekly AI report has not been generated yet.',
+      breakdown: [],
+      strengths: [],
+      improvements: [],
+      growth: [],
+      cumulativeGrowth: [],
+      currentOverallPerformance: null
+    });
+  }
+
+  // Build breakdown using only available metrics.
+  const snapshot = report.metricsSnapshot || {};
+  const breakdown = [];
+
+  if (snapshot.taskCompletionPercent != null) {
+    breakdown.push({
+      label: 'Task Completion',
+      value: snapshot.taskCompletionPercent
+    });
+  }
+
+  if (snapshot.attendancePercent != null) {
+    breakdown.push({
+      label: 'Attendance',
+      value: snapshot.attendancePercent
+    });
+  }
+
+  if (snapshot.evaluationScore != null) {
+    breakdown.push({
+      label: 'Evaluation Score',
+      value: snapshot.evaluationScore
+    });
+  }
+
+  if (snapshot.onTimeSubmissionPercent != null) {
+    breakdown.push({
+      label: 'On-time Submissions',
+      value: snapshot.onTimeSubmissionPercent
+    });
+  }
+
+  // Keep only valid weekly scores.
+  const validHistory = history.filter(
+    (item) =>
+      typeof item.score === 'number' &&
+      Number.isFinite(item.score)
+  );
+
+  // Existing weekly performance data.
+  const growth = validHistory.map((item) => item.score);
+
+  // Running cumulative average after each available week.
+  let total = 0;
+
+  const cumulativeGrowth = validHistory.map((item, index) => {
+    total += item.score;
+    return Number((total / (index + 1)).toFixed(2));
+  });
+
+  // Current overall performance = average of all available weekly scores.
+  const currentOverallPerformance =
+    validHistory.length > 0
+      ? Number(
+          (
+            validHistory.reduce((sum, item) => sum + item.score, 0) /
+            validHistory.length
+          ).toFixed(2)
+        )
+      : null;
+
   res.json({
-    ...ai,
-    breakdown: [...ai.breakdown, { label: 'Attendance', value: att.pct }]
+    score: report.score ?? null,
+    level: report.level || 'Not Available',
+    message: report.summary || 'Weekly analysis is available.',
+    breakdown,
+    strengths: report.strengths || [],
+    improvements: report.improvementAreas || [],
+
+    // Existing weekly graph data.
+    growth,
+
+    // New cumulative graph data.
+    cumulativeGrowth,
+
+    // Current overall performance.
+    currentOverallPerformance
   });
 });
