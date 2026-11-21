@@ -1,80 +1,26 @@
 const mongoose = require('mongoose');
 
 const internSchema = new mongoose.Schema({
-  organizationId: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'Organization',
-    required: [true, 'Organization ID is required']
-  },
-  userId: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'User',
-    required: [true, 'User ID is required']
-  },
-  applicationId: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'Application',
-    required: [true, 'Application ID is required']
-  },
-  openingId: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'InternshipOpening',
-    required: [true, 'Opening ID is required']
-  },
-  mentorId: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'User',
-    default: null
-  },
-  assignedBy: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'User',
-    required: [true, 'Assigned by user is required']
-  },
-  domain: {
-    type: String,
-    trim: true
-  },
-  department: {
-    type: String,
-    trim: true
-  },
-  projectTitle: {
-    type: String,
-    trim: true
-  },
-  startDate: {
-    type: Date,
-    required: [true, 'Start date is required']
-  },
+  organizationId: { type: mongoose.Schema.Types.ObjectId, ref: 'Organization', required: true, index: true },
+  userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+  applicationId: { type: mongoose.Schema.Types.ObjectId, ref: 'Application' },
+  openingId: { type: mongoose.Schema.Types.ObjectId, ref: 'InternshipOpening' },
+  mentorId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+  assignedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  virtualId: { type: mongoose.Schema.Types.ObjectId, ref: 'VirtualId', default: null },
+  domain: { type: String, trim: true, default: '' },
+  department: { type: String, trim: true },
+  projectTitle: { type: String, trim: true },
+  startDate: { type: Date, required: true },
   endDate: {
-    type: Date,
-    required: [true, 'End date is required']
+    type: Date, required: true,
+    validate: { validator(value) { return !this.startDate || value >= this.startDate; }, message: 'endDate must be on or after startDate' }
   },
-  internshipStatus: {
-    type: String,
-    enum: ['UPCOMING', 'ACTIVE', 'COMPLETED', 'TERMINATED'],
-    default: 'UPCOMING'
-  },
-  internshipType: {
-    type: String,
-    enum: ['PAID', 'UNPAID'],
-    required: [true, 'Internship type is required']
-  },
-  stipendAmount: {
-    type: Number,
-    min: [0, 'Stipend amount cannot be negative'],
-    default: 0
-  },
-  virtualId: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'VirtualId',
-    default: null
-  }
+  internshipStatus: { type: String, enum: ['ACTIVE', 'COMPLETED', 'TERMINATED', 'ON_HOLD'], default: 'ACTIVE' },
+  internshipType: { type: String, enum: ['PAID', 'UNPAID', 'PERFORMANCE_BASED'], default: 'UNPAID' }
 }, { timestamps: true });
 
-// Recommended indexes from schema document
-internSchema.index({ organizationId: 1, applicationId: 1 }, { unique: true });
-internSchema.index({ organizationId: 1, mentorId: 1, internshipStatus: 1 });
+internSchema.index({ organizationId: 1, userId: 1, startDate: -1 });
+internSchema.index({ organizationId: 1, openingId: 1 });
 
-module.exports = mongoose.model('Intern', internSchema);
+module.exports = mongoose.models.Intern || mongoose.model('Intern', internSchema);

@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 :root {
@@ -1007,3 +1008,6 @@ td small {
     flex-wrap: wrap;
   }
 }
+=======
+/* Intentionally empty - all styles live in index.css (copied from the approved demo design) */
+>>>>>>> 364ae56b5cf75fdb81ebba0232e02746d9bed68f

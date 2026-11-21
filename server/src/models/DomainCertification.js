@@ -1,46 +1,17 @@
 const mongoose = require('mongoose');
 
 const domainCertificationSchema = new mongoose.Schema({
-  organizationId: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'Organization',
-    required: [true, 'Organization ID is required']
-  },
-  domain: {
-    type: String,
-    required: [true, 'Domain is required'],
-    trim: true
-  },
-  certificationName: {
-    type: String,
-    required: [true, 'Certification name is required'],
-    trim: true
-  },
-  description: {
-    type: String
-  },
-  requiredTasks: [{
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'Task'
-  }],
-  minimumScore: {
-    type: Number,
-    min: [0, 'Minimum score cannot be negative']
-  },
-  minimumAttendance: {
-    type: Number,
-    min: [0, 'Minimum attendance cannot be negative'],
-    max: [100, 'Minimum attendance cannot exceed 100']
-  },
-  isActive: {
-    type: Boolean,
-    default: true
-  },
-  createdBy: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'User',
-    required: [true, 'Creator is required']
-  }
+  organizationId: { type: mongoose.Schema.Types.ObjectId, ref: 'Organization', required: true, index: true },
+  domain: { type: String, required: true, trim: true },
+  certificateTitle: { type: String, required: true, trim: true },
+  description: { type: String, trim: true },
+  issuingAuthority: { type: String, trim: true },
+  validityMonths: { type: Number, min: 0 },
+  requiredSkills: [{ type: String, trim: true }],
+  isActive: { type: Boolean, default: true },
+  createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }
 }, { timestamps: true });
 
-module.exports = mongoose.model('DomainCertification', domainCertificationSchema);
+domainCertificationSchema.index({ organizationId: 1, domain: 1, certificateTitle: 1 }, { unique: true });
+
+module.exports = mongoose.models.DomainCertification || mongoose.model('DomainCertification', domainCertificationSchema);

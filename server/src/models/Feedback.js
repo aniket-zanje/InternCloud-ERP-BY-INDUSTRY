@@ -1,41 +1,17 @@
 const mongoose = require('mongoose');
 
-// Reusable 1-5 rating field config
-const ratingField = {
-  type: Number,
-  min: [1, 'Rating cannot be below 1'],
-  max: [5, 'Rating cannot exceed 5']
-};
-
 const feedbackSchema = new mongoose.Schema({
-  organizationId: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'Organization',
-    required: [true, 'Organization ID is required']
-  },
-  internId: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'Intern',
-    required: [true, 'Intern ID is required']
-  },
-  userId: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'User',
-    required: [true, 'Feedback author is required']
-  },
-  feedbackType: {
-    type: String,
-    enum: ['MENTOR_FEEDBACK', 'INTERNSHIP_FEEDBACK', 'PROGRAM_FEEDBACK'],
-    required: [true, 'Feedback type is required']
-  },
-  mentorshipRating: ratingField,
-  learningRating: ratingField,
-  taskRating: ratingField,
-  communicationRating: ratingField,
-  overallRating: ratingField,
-  comments: {
-    type: String
-  }
+  organizationId: { type: mongoose.Schema.Types.ObjectId, ref: 'Organization', required: true, index: true },
+  internId: { type: mongoose.Schema.Types.ObjectId, ref: 'Intern', required: true, index: true },
+  submittedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  recipientId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  category: { type: String, enum: ['MENTOR', 'INTERNSHIP', 'TASK', 'GENERAL'], default: 'GENERAL' },
+  rating: { type: Number, min: 1, max: 5 },
+  comments: { type: String, trim: true, required: true },
+  isAnonymous: { type: Boolean, default: false },
+  status: { type: String, enum: ['OPEN', 'REVIEWED', 'CLOSED'], default: 'OPEN' }
 }, { timestamps: true });
 
-module.exports = mongoose.model('Feedback', feedbackSchema);
+feedbackSchema.index({ organizationId: 1, internId: 1, createdAt: -1 });
+
+module.exports = mongoose.models.Feedback || mongoose.model('Feedback', feedbackSchema);

@@ -1,56 +1,19 @@
 const mongoose = require('mongoose');
 
 const auditLogSchema = new mongoose.Schema({
-  organizationId: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'Organization',
-    default: null // null for platform-level Super Admin actions
-  },
-  performedBy: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'User',
-    default: null // nullable to allow system actions
-  },
-  action: {
-    type: String,
-    required: [true, 'Action is required'],
-    trim: true
-  },
-  module: {
-    type: String,
-    required: [true, 'Module is required'],
-    trim: true
-  },
-  entityId: {
-    type: mongoose.Schema.Types.ObjectId,
-    default: null
-  },
-  entityType: {
-    type: String,
-    trim: true
-  },
-  oldValue: {
-    type: mongoose.Schema.Types.Mixed,
-    default: null
-  },
-  newValue: {
-    type: mongoose.Schema.Types.Mixed,
-    default: null
-  },
-  ipAddress: {
-    type: String,
-    trim: true
-  },
-  timestamp: {
-    type: Date,
-    required: [true, 'Timestamp is required'],
-    default: Date.now
-  }
-}, {
-  timestamps: { createdAt: true, updatedAt: false } // immutable log: omit updatedAt
-});
+  organizationId: { type: mongoose.Schema.Types.ObjectId, ref: 'Organization', required: true, index: true },
+  performedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  action: { type: String, required: true, trim: true },
+  module: { type: String, required: true, trim: true },
+  entityId: { type: mongoose.Schema.Types.ObjectId },
+  entityType: { type: String, trim: true },
+  oldValue: { type: mongoose.Schema.Types.Mixed },
+  newValue: { type: mongoose.Schema.Types.Mixed },
+  ipAddress: { type: String, trim: true },
+  userAgent: { type: String, trim: true }
+}, { timestamps: true });
 
-// Recommended index from schema document
-auditLogSchema.index({ organizationId: 1, timestamp: -1 });
+auditLogSchema.index({ organizationId: 1, createdAt: -1 });
+auditLogSchema.index({ entityType: 1, entityId: 1 });
 
-module.exports = mongoose.model('AuditLog', auditLogSchema);
+module.exports = mongoose.models.AuditLog || mongoose.model('AuditLog', auditLogSchema);
