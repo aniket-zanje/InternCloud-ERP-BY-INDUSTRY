@@ -15,6 +15,9 @@ import Tasks from './pages/Tasks'
 import Attendance from './pages/Attendance'
 import AiScore from './pages/AiScore'
 import Certificate from './pages/Certificate'
+import SuperAdminLayout from './layout/SuperAdminLayout'
+import SuperAdminDashboard from './pages/SuperAdminDashboard'
+import { OrganizationsPage, UsersPage, ReportsPage, SettingsPage, AuditPage } from './pages/SuperAdminPages'
 
 export default function App() {
   return (
@@ -27,6 +30,23 @@ export default function App() {
               <Route path="/login" element={<Login />} />
               <Route path="/signed-out" element={<SignedOut />} />
               <Route path="/verify/:number" element={<Verify />} />
+
+              <Route
+                path="/admin"
+                element={
+                  <ProtectedRoute allowedRoles={['SUPER_ADMIN']}>
+                    <SuperAdminLayout />
+                  </ProtectedRoute>
+                }
+              >
+                <Route index element={<SuperAdminDashboard />} />
+                <Route path="organizations" element={<OrganizationsPage />} />
+                <Route path="users" element={<UsersPage />} />
+                <Route path="reports" element={<ReportsPage />} />
+                <Route path="settings" element={<SettingsPage />} />
+                <Route path="audit" element={<AuditPage />} />
+                <Route path="organization" element={<OrganizationsPage />} />
+              </Route>
 
               <Route
                 path="/intern"

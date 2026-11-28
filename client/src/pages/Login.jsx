@@ -11,6 +11,7 @@ import { useAuth } from '../context/AuthContext';
 export default function Login() {
   const { user, dashboard, login, booting } = useAuth();
 
+<<<<<<< HEAD
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -34,6 +35,11 @@ export default function Login() {
       />
     );
   }
+=======
+  if (user?.role === 'CANDIDATE') return <Navigate to={location.state?.from || '/intern'} replace />
+  if (user?.role === 'SUPER_ADMIN') return <Navigate to="/admin" replace />
+  if (user?.role === 'ORG_ADMIN') return <Navigate to="/admin/organization" replace />
+>>>>>>> 768164a (DID THE SUPER ADMIN DASHBOARD-->FINAL)
 
   const submit = async (e) => {
     e.preventDefault();
@@ -48,6 +54,7 @@ export default function Login() {
     setError('');
 
     try {
+<<<<<<< HEAD
       // Authenticate using backend
       const data = await login(
         email,
@@ -69,6 +76,20 @@ export default function Login() {
         requestedPath || data.dashboard,
         { replace: true }
       );
+=======
+      const u = await login(f.email.value, f.password.value, f.org?.value || '')
+      if (u.role === 'CANDIDATE') {
+        navigate(location.state?.from || '/intern', { replace: true })
+      } else if (u.role === 'SUPER_ADMIN') {
+        navigate('/admin', { replace: true })
+      } else if (u.role === 'ORG_ADMIN') {
+        navigate('/admin/organization', { replace: true })
+      } else {
+        logout()
+        setError('This account role does not have a portal yet.')
+        setBusy(false)
+      }
+>>>>>>> 768164a (DID THE SUPER ADMIN DASHBOARD-->FINAL)
     } catch (err) {
       if (err.code === 'ORG_REQUIRED') {
         setNeedOrg(true);

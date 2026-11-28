@@ -33,6 +33,19 @@ const addDays = (key, n) => new Date(Date.parse(`${key}T00:00:00Z`) + n * 864e5)
 (async () => {
   await mongoose.connect(process.env.MONGO_URI);
 
+  // ---- platform super administrator
+  const superAdminEmail = 'superadmin@interncloud.local';
+  const existingSuperAdmin = await User.findOne({ email: superAdminEmail });
+  if (!existingSuperAdmin) {
+    await User.create({
+      fullName: 'Aniket Zanje',
+      email: superAdminEmail,
+      passwordHash: await bcrypt.hash('Super@123', 10),
+      role: 'SUPER_ADMIN',
+      organizationId: null
+    });
+  }
+
   // ---- wipe previous demo org
   const old = await Organization.findOne({ organizationCode: ORG_CODE });
   if (old) {
@@ -139,6 +152,7 @@ const addDays = (key, n) => new Date(Date.parse(`${key}T00:00:00Z`) + n * 864e5)
   console.log('✅ Demo data created');
   console.log('   Organization code : SQI');
   console.log('   Intern login      : rohan.patil@example.com / Intern@123');
+  console.log('   Super Admin       : superadmin@interncloud.local / Super@123');
   console.log('   (Virtual ID and certificate are generated automatically on first use)');
   await mongoose.disconnect();
 })().catch(async (e) => {

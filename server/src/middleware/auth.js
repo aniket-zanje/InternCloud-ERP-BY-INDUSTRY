@@ -45,4 +45,11 @@ const requireIntern = asyncHandler(async (req, res, next) => {
   next();
 });
 
-module.exports = { protect, requireIntern };
+const requireSuperAdmin = asyncHandler(async (req, res, next) => {
+  if (req.user.role !== 'SUPER_ADMIN') {
+    throw httpError(403, 'Super administrator access required');
+  }
+  next();
+});
+
+module.exports = { protect, requireIntern, requireSuperAdmin };

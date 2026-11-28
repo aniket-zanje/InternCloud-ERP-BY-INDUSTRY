@@ -29,6 +29,7 @@ require('./models/DomainCertification');
 require('./models/InternCertificationProgress');
 require('./models/Notification');
 require('./models/AuditLog');
+require('./models/PlatformSetting');
 
 const { UPLOAD_ROOT } = require('./middleware/upload');
 
@@ -67,6 +68,7 @@ app.get('/', (req, res) => {
 
 // 9. Register API routes
 app.use('/api/auth', require('./routes/authRoutes'));
+app.use('/api/admin', require('./routes/adminRoutes'));
 app.use('/api/intern', require('./routes/internRoutes'));
 app.use('/api/public', require('./routes/publicRoutes'));
 
