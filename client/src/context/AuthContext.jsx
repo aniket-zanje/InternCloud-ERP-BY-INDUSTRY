@@ -75,10 +75,19 @@ export function AuthProvider({ children }) {
       setDashboard(null);
     };
 
+<<<<<<< HEAD
     window.addEventListener(
       'auth:expired',
       handleAuthExpired
     );
+=======
+  const login = useCallback(async (email, password, organizationCode, remember = true) => {
+    const data = await api.post('/auth/login', { body: { email, password, organizationCode } })
+    setToken(data.token, remember)
+    setUser(data.user)
+    return data.user
+  }, [])
+>>>>>>> d7548f2 (DONE PROPER SIGN IN & FIXED ALL SUPER ADMIN ISSUES)
 
     return () => {
       window.removeEventListener(

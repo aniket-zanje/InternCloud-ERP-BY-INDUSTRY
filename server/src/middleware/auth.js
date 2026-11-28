@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const Intern = require('../models/Intern');
+const Organization = require('../models/Organization');
 const asyncHandler = require('../utils/asyncHandler');
 const httpError = require('../utils/httpError');
 
@@ -19,6 +20,14 @@ const protect = asyncHandler(async (req, res, next) => {
 
   const user = await User.findById(payload.sub).select('-passwordHash');
   if (!user || user.status !== 'ACTIVE') throw httpError(401, 'Account is not active');
+
+  if (user.organizationId) {
+    const organization = await Organization.findById(user.organizationId).select('status accessStartDate accessEndDate');
+    if (!organization || organization.status !== 'ACTIVE') throw httpError(403, 'Your organization is not active');
+    const now = new Date();
+    if (organization.accessStartDate && now < organization.accessStartDate) throw httpError(403, 'Organization access has not started yet');
+    if (organization.accessEndDate && now > organization.accessEndDate) throw httpError(403, 'Organization access period has expired');
+  }
 
   req.user = user;
   next();

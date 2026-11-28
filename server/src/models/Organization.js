@@ -11,7 +11,9 @@ const organizationSchema = new mongoose.Schema({
   website: { type: String, trim: true },
   primaryAdminId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
-  status: { type: String, enum: ['ACTIVE', 'INACTIVE', 'SUSPENDED'], default: 'ACTIVE' }
+  status: { type: String, enum: ['ACTIVE', 'INACTIVE', 'SUSPENDED'], default: 'ACTIVE' },
+  accessStartDate: { type: Date, default: null },
+  accessEndDate: { type: Date, default: null }
 }, { timestamps: true });
 
 organizationSchema.index({ organizationCode: 1 }, { unique: true });

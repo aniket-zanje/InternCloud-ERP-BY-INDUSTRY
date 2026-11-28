@@ -3,7 +3,17 @@ import { useLocation } from 'react-router-dom'
 import { Building2, Plus, Search, Users, Download, ShieldCheck, Database, Bell, SlidersHorizontal, EllipsisVertical, Trash2 } from 'lucide-react'
 import { api } from '../api/client'
 
-const dateFmt = (value) => value ? new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(value)) : '—'
+const dateFmt = (value) => value ? new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(value)) : '—'
+const dateInputFmt = (value) => value ? new Date(value).toISOString().slice(0, 10) : ''
+const accessState = (organization) => {
+  const now = new Date()
+  const start = organization.accessStartDate ? new Date(organization.accessStartDate) : null
+  const end = organization.accessEndDate ? new Date(organization.accessEndDate) : null
+  if (start && now < start) return { label: 'Upcoming', tone: 'upcoming' }
+  if (end && now > end) return { label: 'Expired', tone: 'expired' }
+  if (start || end) return { label: 'Available', tone: 'available' }
+  return { label: 'No limit', tone: 'unlimited' }
+}
 
 export function OrganizationsPage() {
   const location = useLocation()
@@ -15,6 +25,7 @@ export function OrganizationsPage() {
   const [rowMenu, setRowMenu] = useState(null)
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [deleting, setDeleting] = useState(false)
+  const [editTarget, setEditTarget] = useState(null)
 
   const load = () => api.get('/admin/organizations').then((data) => setOrganizations(data.organizations)).catch((err) => setError(err.message))
   useEffect(() => { load() }, [])
@@ -33,18 +44,31 @@ export function OrganizationsPage() {
     setSaving(true)
     setError('')
     try {
-      await api.post('/admin/organizations', { body: {
-        organizationName: form.organizationName.value,
-        organizationCode: form.organizationCode.value,
-        email: form.email.value,
-        phone: form.phone.value,
-        industry: form.industry.value,
-        address: form.address.value,
-        adminName: form.adminName.value,
-        adminEmail: form.adminEmail.value,
-        adminPassword: form.adminPassword.value
-      } })
+      const accessStartDate = form.elements.namedItem('accessStartDate')?.value || null
+      const accessEndDate = form.elements.namedItem('accessEndDate')?.value || null
+
+      if (editTarget) {
+        await api.put(`/admin/organizations/${editTarget.id}`, {
+          body: { accessStartDate, accessEndDate }
+        })
+      } else {
+        const body = {
+          organizationName: form.elements.namedItem('organizationName')?.value || '',
+          organizationCode: form.elements.namedItem('organizationCode')?.value || '',
+          email: form.elements.namedItem('email')?.value || '',
+          phone: form.elements.namedItem('phone')?.value || '',
+          industry: form.elements.namedItem('industry')?.value || '',
+          address: form.elements.namedItem('address')?.value || '',
+          adminName: form.elements.namedItem('adminName')?.value || '',
+          adminEmail: form.elements.namedItem('adminEmail')?.value || '',
+          adminPassword: form.elements.namedItem('adminPassword')?.value || '',
+          accessStartDate,
+          accessEndDate
+        }
+        await api.post('/admin/organizations', { body })
+      }
       setOpen(false)
+      setEditTarget(null)
       await load()
     } catch (err) {
       setError(err.message)
@@ -80,36 +104,39 @@ export function OrganizationsPage() {
   return <>
     <div className="admin-heading compact">
       <div><h1>Organizations</h1><p>Manage platform organizations and access</p></div>
-      <button className="admin-primary" onClick={() => setOpen(true)}><Plus size={17} /> Add Organization</button>
+      <button className="admin-primary" onClick={() => { setEditTarget(null); setOpen(true) }}><Plus size={17} /> Add Organization</button>
     </div>
     {error && <div className="admin-alert">{error}</div>}
     <section className="admin-panel manage-panel">
       <div className="admin-toolbar"><label className="manage-search"><Search size={16} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search organizations..." /></label><span>{visible.length} organizations</span></div>
       <div className="admin-table-wrap"><table className="admin-table management-table">
-        <thead><tr><th>Organization</th><th>Admin</th><th>Users</th><th>Interns</th><th>Status</th><th>Created</th><th /></tr></thead>
+        <thead><tr><th>Organization</th><th>Admin</th><th>Users</th><th>Interns</th><th>Status</th><th>Access Period</th><th>Created</th><th /></tr></thead>
         <tbody>{visible.map((organization, index) => <tr key={organization.id}>
           <td><span className={`org-logo org-${index % 3}`}>{organization.name[0]}</span><div><strong>{organization.name}</strong><small>{organization.code}</small></div></td>
           <td>{organization.admin?.fullName || 'Not assigned'}</td><td>{organization.users}</td><td>{organization.interns}</td>
           <td><select className="status-select" value={organization.status} onChange={(event) => changeStatus(organization, event.target.value)}><option>ACTIVE</option><option>INACTIVE</option><option>SUSPENDED</option></select></td>
-          <td>{dateFmt(organization.createdAt)}</td><td className="table-action"><button className="table-menu" aria-label={`Actions for ${organization.name}`} onClick={(event) => { const rect = event.currentTarget.getBoundingClientRect(); setRowMenu(rowMenu?.id === organization.id ? null : { id: organization.id, left: Math.max(8, rect.right - 155), top: rect.bottom + 6 }) }}><EllipsisVertical size={17} /></button>{rowMenu?.id === organization.id && <div className="row-action-menu" style={{ left: rowMenu.left, top: rowMenu.top }}><button onClick={() => changeStatus(organization, 'ACTIVE')}>Set active</button><button onClick={() => changeStatus(organization, 'INACTIVE')}>Set inactive</button><button onClick={() => changeStatus(organization, 'SUSPENDED')}>Suspend organization</button><button className="danger" onClick={() => setDeleteTarget(organization)}><Trash2 size={14} /> Delete organization</button></div>}</td>
+          <td>{(() => { const access = accessState(organization); return <div className="access-period"><span className={`access-state ${access.tone}`}>{access.label}</span><small>{organization.accessStartDate ? dateFmt(organization.accessStartDate) : 'Always'} – {organization.accessEndDate ? dateFmt(organization.accessEndDate) : 'No end'}</small></div> })()}</td>
+          <td>{dateFmt(organization.createdAt)}</td><td className="table-action"><button className="table-menu" aria-label={`Actions for ${organization.name}`} onClick={(event) => { const rect = event.currentTarget.getBoundingClientRect(); setRowMenu(rowMenu?.id === organization.id ? null : { id: organization.id, left: Math.max(8, rect.right - 155), top: rect.bottom + 6 }) }}><EllipsisVertical size={17} /></button>{rowMenu?.id === organization.id && <div className="row-action-menu" style={{ left: rowMenu.left, top: rowMenu.top }}><button onClick={() => changeStatus(organization, 'ACTIVE')}>Set active</button><button onClick={() => changeStatus(organization, 'INACTIVE')}>Set inactive</button><button onClick={() => changeStatus(organization, 'SUSPENDED')}>Suspend organization</button><button onClick={() => { setEditTarget(organization); setOpen(true); setRowMenu(null) }}>Edit access period</button><button className="danger" onClick={() => setDeleteTarget(organization)}><Trash2 size={14} /> Delete organization</button></div>}</td>
         </tr>)}</tbody>
       </table></div>
     </section>
 
-    {open && <div className="admin-modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && setOpen(false)}>
-      <form className="admin-modal" onSubmit={submit}><div className="admin-modal-head"><div><h2>Add Organization</h2><p>Create an organization and primary admin</p></div><button type="button" onClick={() => setOpen(false)}>×</button></div>
+    {open && <div className="admin-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) { setOpen(false); setEditTarget(null) } }}>
+      <form className="admin-modal" onSubmit={submit}><div className="admin-modal-head"><div><h2>{editTarget ? 'Edit Access Period' : 'Add Organization'}</h2><p>{editTarget ? `Set service availability for ${editTarget.name}` : 'Create an organization and primary admin'}</p></div><button type="button" onClick={() => { setOpen(false); setEditTarget(null) }}>×</button></div>
         <div className="admin-form-grid">
-          <label>Organization name<input name="organizationName" required placeholder="Acme Education" /></label>
-          <label>Organization code<input name="organizationCode" required placeholder="ACME" /></label>
-          <label>Organization email<input name="email" type="email" placeholder="admin@acme.com" /></label>
-          <label>Phone<input name="phone" placeholder="+91 98765 43210" /></label>
-          <label>Industry<input name="industry" placeholder="Technology" /></label>
-          <label>Address<input name="address" placeholder="City, State" /></label>
-          <label>Admin name<input name="adminName" required placeholder="Primary Administrator" /></label>
+          <label>Organization name<input name="organizationName" required placeholder="Acme Education" defaultValue={editTarget?.name || ''} /></label>
+          <label>Organization code<input name="organizationCode" required placeholder="ACME" defaultValue={editTarget?.code || ''} /></label>
+          <label>Organization email<input name="email" type="email" placeholder="admin@acme.com" defaultValue={editTarget?.email || ''} /></label>
+          <label>Phone<input name="phone" placeholder="+91 98765 43210" defaultValue={editTarget?.phone || ''} /></label>
+          <label>Industry<input name="industry" placeholder="Technology" defaultValue={editTarget?.industry || ''} /></label>
+          <label>Address<input name="address" placeholder="City, State" defaultValue={editTarget?.address || ''} /></label>
+          <label>Access start date<input name="accessStartDate" type="date" defaultValue={editTarget ? dateInputFmt(editTarget.accessStartDate) : ''} /></label>
+          <label>Access end date<input name="accessEndDate" type="date" defaultValue={editTarget ? dateInputFmt(editTarget.accessEndDate) : ''} /></label>
+          {!editTarget && <><label>Admin name<input name="adminName" required placeholder="Primary Administrator" /></label>
           <label>Admin email<input name="adminEmail" type="email" required placeholder="admin@acme.com" /></label>
-          <label className="wide">Admin temporary password<input name="adminPassword" type="password" placeholder="Defaults to Admin@123" /></label>
+          <label className="wide">Admin temporary password<input name="adminPassword" type="password" placeholder="Defaults to Admin@123" /></label></>} 
         </div>
-        <div className="admin-modal-actions"><button type="button" className="admin-secondary" onClick={() => setOpen(false)}>Cancel</button><button className="admin-primary" disabled={saving}>{saving ? 'Creating...' : 'Create Organization'}</button></div>
+        <div className="admin-modal-actions"><button type="button" className="admin-secondary" onClick={() => { setOpen(false); setEditTarget(null) }}>Cancel</button><button className="admin-primary" disabled={saving}>{saving ? 'Saving...' : editTarget ? 'Save Access Period' : 'Create Organization'}</button></div>
       </form>
     </div>}
     {deleteTarget && <div className="admin-modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && setDeleteTarget(null)}><div className="admin-modal confirm-modal"><div className="confirm-icon"><Trash2 size={22} /></div><h2>Delete organization?</h2><p>This permanently removes <strong>{deleteTarget.name}</strong> and its organization-owned records.</p><div className="admin-modal-actions"><button className="admin-secondary" onClick={() => setDeleteTarget(null)}>Cancel</button><button className="admin-danger" disabled={deleting} onClick={deleteOrganization}>{deleting ? 'Deleting...' : 'Delete Organization'}</button></div></div></div>}

@@ -95,6 +95,8 @@ exports.getOverview = asyncHandler(async (req, res) => {
       admin: organization.primaryAdminId?.fullName || 'Not assigned',
       interns: recentInternMap.get(String(organization._id)) || 0,
       status: organization.status,
+      accessStartDate: organization.accessStartDate,
+      accessEndDate: organization.accessEndDate,
       createdAt: organization.createdAt
     })),
     roleCounts,
@@ -141,6 +143,8 @@ exports.getOrganizations = asyncHandler(async (req, res) => {
     industry: organization.industry,
     address: organization.address,
     status: organization.status,
+    accessStartDate: organization.accessStartDate,
+    accessEndDate: organization.accessEndDate,
     admin: organization.primaryAdminId,
     interns: internMap.get(String(organization._id)) || 0,
     users: userMap.get(String(organization._id)) || 0,
@@ -151,7 +155,8 @@ exports.getOrganizations = asyncHandler(async (req, res) => {
 exports.createOrganization = asyncHandler(async (req, res) => {
   const {
     organizationName, organizationCode, email, phone, address,
-    industry, adminName, adminEmail, adminPassword
+    industry, adminName, adminEmail, adminPassword,
+    accessStartDate, accessEndDate
   } = req.body;
 
   if (!organizationName || !organizationCode) {
@@ -163,11 +168,17 @@ exports.createOrganization = asyncHandler(async (req, res) => {
   });
   if (existing) throw httpError(409, 'An organization with this code already exists');
 
+  if (accessStartDate && accessEndDate && new Date(accessEndDate) < new Date(accessStartDate)) {
+    throw httpError(400, 'Access end date cannot be before the start date');
+  }
+
   const organization = await Organization.create({
     organizationName: String(organizationName).trim(),
     organizationCode: String(organizationCode).trim().toUpperCase(),
     email: email ? String(email).trim().toLowerCase() : undefined,
     phone: phone?.trim(), address: address?.trim(), industry: industry?.trim(),
+    accessStartDate: accessStartDate ? new Date(`${accessStartDate}T00:00:00.000Z`) : null,
+    accessEndDate: accessEndDate ? new Date(`${accessEndDate}T23:59:59.999Z`) : null,
     createdBy: req.user._id
   });
 
@@ -200,9 +211,16 @@ exports.updateOrganization = asyncHandler(async (req, res) => {
   const organization = await Organization.findById(req.params.id);
   if (!organization) throw httpError(404, 'Organization not found');
 
-  const allowed = ['organizationName', 'organizationCode', 'email', 'phone', 'address', 'industry', 'status'];
+  if (req.body.accessStartDate && req.body.accessEndDate && new Date(req.body.accessEndDate) < new Date(req.body.accessStartDate)) {
+    throw httpError(400, 'Access end date cannot be before the start date');
+  }
+  const allowed = ['organizationName', 'organizationCode', 'email', 'phone', 'address', 'industry', 'status', 'accessStartDate', 'accessEndDate'];
   for (const key of allowed) {
-    if (req.body[key] !== undefined) organization[key] = req.body[key];
+    if (req.body[key] !== undefined) {
+      if (key === 'accessStartDate' && req.body[key]) organization[key] = new Date(`${req.body[key]}T00:00:00.000Z`);
+      else if (key === 'accessEndDate' && req.body[key]) organization[key] = new Date(`${req.body[key]}T23:59:59.999Z`);
+      else organization[key] = req.body[key];
+    }
   }
   await organization.save();
   await recordAdminAction({ organizationId: organization._id, performedBy: req.user._id, action: 'Organization updated', module: 'Organizations', entityId: organization._id, entityType: 'Organization', newValue: req.body });
