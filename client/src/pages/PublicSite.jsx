@@ -23,8 +23,8 @@ export function PublicHeader() {
   const nav = [
     ['/internships', 'Internships'],
     ['/internships/trending', 'Trending'],
-    ['/#companies', 'Companies'],
-    ['/#domains', 'Domains'],
+    ['/companies', 'Companies'],
+    ['/domains', 'Domains'],
     ['/about', 'About']
   ]
   return (
@@ -62,7 +62,8 @@ function CompanyMark({ name, logo, className = '' }) {
 
 function InternshipCard({ internship, onDetails, onApply, compact = false }) {
   return (
-    <article className={`internship-card ${compact ? 'compact' : ''}`}>
+    <article className={`internship-card ${compact ? 'compact' : ''} ${internship.premium ? 'premium' : ''}`}>
+      {internship.premium && <div className="premium-ribbon"><Check size={12} /> Premium internship</div>}
       <div className="internship-card-top"><CompanyMark name={internship.organization?.name} logo={internship.organization?.logo} /><div className="internship-card-tags">{(internship.badges || []).slice(0, 2).map((badge) => <span className={`opportunity-badge ${badge.tone}`} key={badge.label}>{badge.label}</span>)}<span className="internship-domain">{internship.domain}</span></div></div>
       <h3>{internship.title}</h3>
       <p className="internship-company">{internship.organization?.name || 'Organization'} <span>·</span> {internship.organization?.industry || 'Internship'}</p>
@@ -176,7 +177,7 @@ export default function PublicHome() {
       </section>
 
       <section className="public-section company-section" id="companies">
-        <div className="section-heading"><div><span className="public-eyebrow">EMPLOYER NETWORK</span><h2>Explore by company</h2><p>Browse open internships from active organizations.</p></div><Link to="/internships" className="section-link">All internships <ArrowRight size={15} /></Link></div>
+        <div className="section-heading"><div><span className="public-eyebrow">EMPLOYER NETWORK</span><h2>Explore by company</h2><p>Browse open internships from active organizations.</p></div><Link to="/companies" className="section-link">View all companies <ArrowRight size={15} /></Link></div>
         {error && <div className="public-error">{error}</div>}
         <div className="company-grid">{loading ? Array.from({ length: 5 }, (_, i) => <div className="company-skeleton" key={i} />) : companies.slice(0, 8).map((company, index) => {
           const largestOpenings = Math.max(...companies.map((item) => item.internshipCount), 0)
@@ -186,7 +187,7 @@ export default function PublicHome() {
         {!loading && !companies.length && <div className="public-empty">No organizations currently have open internships.</div>}
       </section>
 
-      <section className="domain-band" id="domains"><div className="public-section domain-section"><div className="section-heading"><div><span className="public-eyebrow">FIND YOUR DIRECTION</span><h2>Browse by domain</h2><p>Expand a field to preview current openings.</p></div><Link to="/internships" className="section-link">Browse all <ArrowRight size={15} /></Link></div><div className="domain-grid">{domains.slice(0, 8).map((domain, index) => <button type="button" aria-expanded={expandedDomain === domain.name} onClick={() => toggleDomain(domain.name)} className={`domain-tile ${expandedDomain === domain.name ? 'expanded' : ''}`} key={domain.name}><span className={`domain-icon domain-${index % 5}`}><Code2 size={19} /></span><span><strong>{domain.name}</strong><small>{domain.count} open {domain.count === 1 ? 'role' : 'roles'}</small></span><ChevronDown size={16} /></button>)}</div>{expandedDomain && <div className="domain-expanded"><div className="domain-expanded-head"><div><span className="public-eyebrow">CURRENT OPENINGS</span><h3>{expandedDomain}</h3></div><Link to={`/internships/domain/${encodeURIComponent(slugify(expandedDomain))}`} className="section-link">View all in this domain <ArrowRight size={14} /></Link></div>{domainLoading === expandedDomain ? <div className="domain-loading">Loading current roles…</div> : domainOpenings[expandedDomain]?.length ? <div className="internship-grid domain-opening-grid">{domainOpenings[expandedDomain].map((internship) => <InternshipCard key={internship.id} compact internship={internship} onDetails={setSelected} onApply={onApply} />)}</div> : <div className="domain-loading">No currently open internships in this domain.</div>}</div>}{!domains.length && !loading && <div className="public-empty">Domains will appear when internships are published.</div>}</div></section>
+      <section className="domain-band" id="domains"><div className="public-section domain-section"><div className="section-heading"><div><span className="public-eyebrow">FIND YOUR DIRECTION</span><h2>Browse by domain</h2><p>Expand a field to preview current openings.</p></div><Link to="/domains" className="section-link">View all domains <ArrowRight size={15} /></Link></div><div className="domain-grid">{domains.slice(0, 8).map((domain, index) => <button type="button" aria-expanded={expandedDomain === domain.name} onClick={() => toggleDomain(domain.name)} className={`domain-tile ${expandedDomain === domain.name ? 'expanded' : ''}`} key={domain.name}><span className={`domain-icon domain-${index % 5}`}><Code2 size={19} /></span><span><strong>{domain.name}</strong><small>{domain.count} open {domain.count === 1 ? 'role' : 'roles'}</small></span><ChevronDown size={16} /></button>)}</div>{expandedDomain && <div className="domain-expanded"><div className="domain-expanded-head"><div><span className="public-eyebrow">CURRENT OPENINGS</span><h3>{expandedDomain}</h3></div><Link to={`/internships/domain/${encodeURIComponent(slugify(expandedDomain))}`} className="section-link">View all in this domain <ArrowRight size={14} /></Link></div>{domainLoading === expandedDomain ? <div className="domain-loading">Loading current roles…</div> : domainOpenings[expandedDomain]?.length ? <div className="internship-grid domain-opening-grid">{domainOpenings[expandedDomain].map((internship) => <InternshipCard key={internship.id} compact internship={internship} onDetails={setSelected} onApply={onApply} />)}</div> : <div className="domain-loading">No currently open internships in this domain.</div>}</div>}{!domains.length && !loading && <div className="public-empty">Domains will appear when internships are published.</div>}</div></section>
 
       <section className="public-section about-section" id="about"><div className="about-mark"><ShieldCheck size={25} /></div><div><span className="public-eyebrow">ABOUT INTERN CLOUD</span><h2>Better internship experiences start with clarity.</h2><p>InternCloud connects candidates with organizations and supports the full internship journey: discovery, applications, assignments, attendance, mentorship, and progress tracking.</p></div><Link to="/about" className="about-cta">How it works <ArrowUpRight size={16} /></Link></section>
 
@@ -213,6 +214,64 @@ export function AboutPage() {
     <section className="about-principles"><div><span className="public-eyebrow">WORK CULTURE</span><h2>Professional habits, built into the process</h2><p>Clear ownership, respectful communication, timely feedback, and documented progress help teams create a better experience for everyone.</p></div><div className="principle-list"><div><Check size={16} /><span><strong>Clarity</strong><small>Expectations and responsibilities are visible.</small></span></div><div><Check size={16} /><span><strong>Consistency</strong><small>Work and feedback stay connected over time.</small></span></div><div><Check size={16} /><span><strong>Accountability</strong><small>Applications and operational updates are recorded.</small></span></div></div></section>
     <section className="contact-strip"><div><span className="public-eyebrow">READY TO EXPLORE?</span><h2>Find an opportunity that fits your next step.</h2><p>Browse current openings from organizations in the InternCloud network.</p></div><Link to="/internships" className="contact-button">Browse internships <ArrowRight size={16} /></Link></section>
   </main><PublicFooter /></div>
+}
+
+export function CompaniesPage() {
+  const [companies, setCompanies] = useState([])
+  const [search, setSearch] = useState('')
+  const [industry, setIndustry] = useState('')
+  const [sort, setSort] = useState('roles')
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    api.get('/public/companies').then((data) => setCompanies(data.companies)).finally(() => setLoading(false))
+  }, [])
+
+  const industries = [...new Set(companies.map((company) => company.industry).filter(Boolean))].sort()
+  const visible = companies
+    .filter((company) => (!industry || company.industry === industry) && `${company.name} ${company.code} ${company.industry}`.toLowerCase().includes(search.toLowerCase()))
+    .sort((left, right) => sort === 'name' ? left.name.localeCompare(right.name) : right.internshipCount - left.internshipCount)
+
+  return <div className="public-site"><PublicHeader /><main className="catalog-page">
+    <div className="directory-crumb"><Link to="/">Home</Link><span>/</span><span>Companies</span></div>
+    <section className="catalog-hero"><div><span className="public-eyebrow">EMPLOYER NETWORK</span><h1>Discover organizations<br />building practical experience.</h1><p>Explore companies publishing open internships across technology, design, business, and specialist domains.</p></div><div className="catalog-hero-stat"><strong>{companies.length}</strong><span>active companies</span><small>{companies.reduce((total, company) => total + company.internshipCount, 0)} open internships</small></div></section>
+    <section className="catalog-toolbar"><label><Search size={17} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search companies or industries" /></label><label><select value={industry} onChange={(event) => setIndustry(event.target.value)}><option value="">All industries</option>{industries.map((item) => <option key={item}>{item}</option>)}</select><ChevronDown size={15} /></label><label><select value={sort} onChange={(event) => setSort(event.target.value)}><option value="roles">Most open roles</option><option value="name">Company name</option></select><ChevronDown size={15} /></label></section>
+    {loading ? <div className="company-catalog-grid">{Array.from({ length: 6 }, (_, index) => <div className="company-skeleton" key={index} />)}</div> : visible.length ? <div className="company-catalog-grid">{visible.map((company, index) => <Link className="company-catalog-card" to={`/companies/${encodeURIComponent(company.code)}`} key={company.id}><div className="catalog-card-head"><CompanyMark name={company.name} logo={company.logo} className={`mark-${index % 5}`} /><span className="hiring-badge">{company.internshipCount} open</span></div><h2>{company.name}</h2><p>{company.industry || 'Organization'}</p><div className="catalog-card-footer"><span><BriefcaseBusiness size={14} /> {company.internshipCount} {company.internshipCount === 1 ? 'internship' : 'internships'}</span><strong>View company <ArrowRight size={14} /></strong></div></Link>)}</div> : <div className="directory-empty"><Building2 size={28} /><h2>No companies found</h2><p>Try a different company or industry filter.</p></div>}
+  </main><PublicFooter /></div>
+}
+
+export function DomainsPage() {
+  const navigate = useNavigate()
+  const [domains, setDomains] = useState([])
+  const [selected, setSelected] = useState('')
+  const [internships, setInternships] = useState([])
+  const [search, setSearch] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [detail, setDetail] = useState(null)
+
+  useEffect(() => {
+    api.get('/public/domains').then((data) => {
+      setDomains(data.domains)
+      if (data.domains.length) setSelected(data.domains[0].name)
+    }).finally(() => setLoading(false))
+  }, [])
+
+  useEffect(() => {
+    if (!selected) return
+    api.get(`/public/internships?domain=${encodeURIComponent(selected)}&sort=trending&limit=30`).then((data) => setInternships(data.internships))
+  }, [selected])
+
+  const filtered = internships.filter((internship) => `${internship.title} ${internship.organization?.name} ${internship.requiredSkills?.join(' ')}`.toLowerCase().includes(search.toLowerCase()))
+  const activeDomain = domains.find((domain) => domain.name === selected)
+
+  return <div className="public-site"><PublicHeader /><main className="catalog-page">
+    <div className="directory-crumb"><Link to="/">Home</Link><span>/</span><span>Domains</span></div>
+    <section className="catalog-hero domains-hero"><div><span className="public-eyebrow">EXPLORE YOUR DIRECTION</span><h1>Find the right field<br />for your next experience.</h1><p>Choose a domain to view the skills, companies, and open internship roles associated with it.</p></div><div className="catalog-hero-stat"><strong>{domains.length}</strong><span>career domains</span><small>{domains.reduce((total, domain) => total + domain.count, 0)} open roles</small></div></section>
+    {loading ? <div className="domain-catalog-grid">{Array.from({ length: 6 }, (_, index) => <div className="company-skeleton" key={index} />)}</div> : <>
+      <div className="domain-catalog-grid">{domains.map((domain, index) => <button type="button" className={`domain-catalog-card ${selected === domain.name ? 'active' : ''}`} onClick={() => setSelected(domain.name)} key={domain.name}><span className={`domain-icon domain-${index % 5}`}><Code2 size={20} /></span><div><strong>{domain.name}</strong><small>{domain.count} open {domain.count === 1 ? 'role' : 'roles'}</small></div><ChevronDown size={16} /></button>)}</div>
+      {selected && <section className="domain-results"><div className="domain-results-head"><div><span className="public-eyebrow">SELECTED DOMAIN</span><h2>{selected}</h2><p>{activeDomain?.count || 0} open {activeDomain?.count === 1 ? 'internship' : 'internships'} available</p></div><Link to={`/internships/domain/${encodeURIComponent(slugify(selected))}`} className="section-link">Open full domain page <ArrowRight size={14} /></Link></div><label className="domain-search"><Search size={16} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search roles or companies in this domain" /></label>{filtered.length ? <div className="internship-grid">{filtered.map((internship) => <InternshipCard key={internship.id} internship={internship} onDetails={setDetail} onApply={(id) => navigate(`/apply/${id}`)} />)}</div> : <div className="directory-empty"><BriefcaseBusiness size={26} /><h2>No matching roles</h2><p>Try another search within this domain.</p></div>}</section>}
+    </>}
+  </main><PublicFooter /><InternshipDetails internship={detail} onClose={() => setDetail(null)} onApply={(id) => navigate(`/apply/${id}`)} /></div>
 }
 
 export function PublicListings() {

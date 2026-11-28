@@ -134,7 +134,7 @@ exports.getInternships = asyncHandler(async (req, res) => {
     const endTime = opening.endDate ? new Date(opening.endDate).getTime() : null;
     if (endTime && endTime >= now && endTime - now <= 30 * 86400000) badges.push({ label: 'Expiring soon', tone: 'expiring' });
     if (sort === 'trending' && applicationCount > 0) badges.push({ label: 'Trending', tone: 'trending' });
-    return { ...openingCard(opening, applicationCount), badges };
+    return { ...openingCard(opening, applicationCount), badges, premium: badges.some((badge) => badge.tone === 'stipend') };
   });
   if (sort === 'trending') {
     cards.sort((left, right) => right.applicationCount - left.applicationCount || new Date(right.createdAt) - new Date(left.createdAt));

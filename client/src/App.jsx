@@ -18,10 +18,11 @@ import Certificate from './pages/Certificate'
 import SuperAdminLayout from './layout/SuperAdminLayout'
 import SuperAdminDashboard from './pages/SuperAdminDashboard'
 import { OrganizationsPage, UsersPage, ReportsPage, SettingsPage, AuditPage } from './pages/SuperAdminPages'
-import PublicHome, { AboutPage, ApplyPage, PublicListings } from './pages/PublicSite'
+import PublicHome, { AboutPage, ApplyPage, CompaniesPage, DomainsPage, PublicListings } from './pages/PublicSite'
 import './public.css'
 import './public-responsive.css'
 import './public-polish.css'
+import './public-catalog.css'
 
 export default function App() {
   return (
@@ -33,6 +34,8 @@ export default function App() {
             <Routes>
               <Route path="/" element={<PublicHome />} />
               <Route path="/about" element={<AboutPage />} />
+              <Route path="/companies" element={<CompaniesPage />} />
+              <Route path="/domains" element={<DomainsPage />} />
               <Route path="/internships" element={<PublicListings />} />
               <Route path="/internships/trending" element={<PublicListings />} />
               <Route path="/internships/domain/:domainSlug" element={<PublicListings />} />
