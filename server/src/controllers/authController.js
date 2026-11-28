@@ -14,13 +14,10 @@ const escapeRegex = (value) =>
 // Role-based dashboard routes
 const getDashboardRoute = (role) => {
   const dashboards = {
-    INTERN: '/intern-dashboard',
-    MENTOR: '/mentor-dashboard',
-    ORG_ADMIN: '/organization-dashboard',
-    SUPER_ADMIN: '/super-admin-dashboard',
-    CANDIDATE: '/candidate-dashboard'
+    CANDIDATE: '/intern',
+    ORG_ADMIN: '/admin/organization',
+    SUPER_ADMIN: '/admin'
   };
-
   return dashboards[role] || null;
 };
 
@@ -62,13 +59,18 @@ const checkOrganization = async (user) => {
 
   const organization = await Organization.findById(
     user.organizationId
-  ).select('status');
+  ).select('status accessStartDate accessEndDate');
 
   if (!organization || organization.status !== 'ACTIVE') {
-    throw httpError(
-      403,
-      'Your organization is not active'
-    );
+    throw httpError(403, 'Your organization is not active');
+  }
+
+  const now = new Date();
+  if (organization.accessStartDate && now < organization.accessStartDate) {
+    throw httpError(403, 'Organization access has not started yet');
+  }
+  if (organization.accessEndDate && now > organization.accessEndDate) {
+    throw httpError(403, 'Organization access period has expired');
   }
 };
 
@@ -133,24 +135,8 @@ exports.login = asyncHandler(async (req, res) => {
     }
   }
 
-<<<<<<< HEAD
   if (!matchingUsers.length) {
     throw httpError(401, 'Invalid email or password');
-=======
-  const user = matches[0];
-  if (user.status !== 'ACTIVE') throw httpError(403, 'Your account is inactive or blocked. Contact your organization.');
-
-  if (user.organizationId) {
-    const org = await Organization.findById(user.organizationId).select('status accessStartDate accessEndDate');
-    if (!org || org.status !== 'ACTIVE') throw httpError(403, 'Your organization is not active');
-    const now = new Date();
-    if (org.accessStartDate && now < org.accessStartDate) {
-      throw httpError(403, 'Organization access has not started yet');
-    }
-    if (org.accessEndDate && now > org.accessEndDate) {
-      throw httpError(403, 'Organization access period has expired');
-    }
->>>>>>> d7548f2 (DONE PROPER SIGN IN & FIXED ALL SUPER ADMIN ISSUES)
   }
 
   // 5. Ask for organization code if multiple accounts match
