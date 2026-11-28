@@ -18,6 +18,10 @@ import Certificate from './pages/Certificate'
 import SuperAdminLayout from './layout/SuperAdminLayout'
 import SuperAdminDashboard from './pages/SuperAdminDashboard'
 import { OrganizationsPage, UsersPage, ReportsPage, SettingsPage, AuditPage } from './pages/SuperAdminPages'
+import PublicHome, { AboutPage, ApplyPage, PublicListings } from './pages/PublicSite'
+import './public.css'
+import './public-responsive.css'
+import './public-polish.css'
 
 export default function App() {
   return (
@@ -27,6 +31,13 @@ export default function App() {
           <PrintProvider>
             <IconSprite />
             <Routes>
+              <Route path="/" element={<PublicHome />} />
+              <Route path="/about" element={<AboutPage />} />
+              <Route path="/internships" element={<PublicListings />} />
+              <Route path="/internships/trending" element={<PublicListings />} />
+              <Route path="/internships/domain/:domainSlug" element={<PublicListings />} />
+              <Route path="/companies/:companyCode" element={<PublicListings />} />
+              <Route path="/apply/:openingId" element={<ProtectedRoute allowedRoles={['CANDIDATE']}><ApplyPage /></ProtectedRoute>} />
               <Route path="/login" element={<Login />} />
               <Route path="/signed-out" element={<SignedOut />} />
               <Route path="/verify/:number" element={<Verify />} />
@@ -64,7 +75,7 @@ export default function App() {
                 <Route path="certificate" element={<Certificate />} />
               </Route>
 
-              <Route path="*" element={<Navigate to="/intern" replace />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </PrintProvider>
         </ToastProvider>

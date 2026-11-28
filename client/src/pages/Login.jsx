@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { Building2, Mail, LockKeyhole, Eye, EyeOff, ArrowRight, ShieldCheck, GraduationCap, BarChart3, CheckCircle2 } from 'lucide-react'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { ArrowLeft, Building2, Mail, LockKeyhole, Eye, EyeOff, ArrowRight, ShieldCheck, GraduationCap, BarChart3, CheckCircle2 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 
 export default function Login() {
@@ -71,6 +71,7 @@ export default function Login() {
 
       <section className="login-panel">
         <div className="login-card">
+          <Link className="login-back" to="/"><ArrowLeft size={15} /> Back to homepage</Link>
           <div className="login-mobile-brand"><span><Building2 size={20} /></span><strong>INTERN CLOUD</strong></div>
           <div className="login-card-head"><span className="login-head-icon"><ShieldCheck size={19} /></span><div><h2>Welcome back</h2><p>Sign in to continue to your dashboard</p></div></div>
           <form className="login-form" onSubmit={submit}>
