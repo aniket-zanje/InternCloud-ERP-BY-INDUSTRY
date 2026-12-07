@@ -11,7 +11,7 @@ const taskSubmissionSchema = new mongoose.Schema({
   reviewStatus: { type: String, enum: ['PENDING', 'APPROVED', 'REVISION_REQUIRED', 'REJECTED'], default: 'PENDING' },
   reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   reviewedAt: { type: Date },
-  score: { type: Number, min: 0, max: 10 },
+  score: { type: Number, min: 0, max: 100 },
   mentorComment: { type: String, trim: true }
 }, { timestamps: true });
 

@@ -9,14 +9,26 @@ const taskSchema = new mongoose.Schema({
   title: { type: String, required: true, trim: true },
   description: { type: String, trim: true, default: '' },
   priority: { type: String, enum: ['LOW', 'MEDIUM', 'HIGH', 'URGENT'], default: 'MEDIUM' },
+  frequency: { type: String, enum: ['ONCE', 'DAILY', 'WEEKLY'], default: 'ONCE' },
   assignedDate: { type: Date, default: Date.now },
   dueDate: { type: Date, required: true },
   status: {
     type: String,
-    enum: ['ASSIGNED', 'IN_PROGRESS', 'SUBMITTED', 'UNDER_REVIEW', 'COMPLETED', 'OVERDUE', 'EXPIRED'],
+    enum: [
+      'ASSIGNED',
+      'IN_PROGRESS',
+      'SUBMITTED',
+      'UNDER_REVIEW',
+      'COMPLETED',
+      'REJECTED',
+      'OVERDUE',
+      'EXPIRED'
+    ],
     default: 'ASSIGNED'
   }
+
 }, { timestamps: true });
+
 
 taskSchema.index({ organizationId: 1, internId: 1, dueDate: 1 });
 taskSchema.index({ organizationId: 1, internId: 1, taskCode: 1 }, { unique: true, sparse: true });
