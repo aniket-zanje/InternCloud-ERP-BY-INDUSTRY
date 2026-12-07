@@ -2,22 +2,22 @@ const express = require("express");
 const router = express.Router();
 
 const {
-  submitTask,
-  getTaskSubmissions,
-  reviewSubmission,
+    submitTask,
+    getTaskSubmissions,
+    reviewSubmission,
 } = require("../controllers/submissionController");
 
 const { protect } = require("../middleware/authMiddleware");
 
 router.use(protect);
 
-// Candidate submits completed task
+// Intern submits completed task
 router.post("/tasks/:id", submitTask);
 
-// Mentor views submissions for an assigned task
+// Mentor views submissions
 router.get("/tasks/:id", getTaskSubmissions);
 
-// Mentor evaluates submission
+// Mentor reviews submission
 router.patch("/:submissionId/review", reviewSubmission);
 
 module.exports = router;

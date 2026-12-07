@@ -50,30 +50,30 @@ app.use(cors({ origin: allowedOrigins }));
 // 5. Configure body parsing
 app.use(express.json());
 
-<<<<<<< HEAD
-const taskRoutes = require("./routes/taskRoutes");
-app.use("/api/tasks", taskRoutes);
+// 6. Task Routes
+const taskRoutes = require('./routes/taskRoutes');
+app.use('/api/tasks', taskRoutes);
 
-const submissionRoutes = require("./routes/submissionRoutes");
-app.use("/api/submissions", submissionRoutes);
+// 7. Submission Routes
+const submissionRoutes = require('./routes/submissionRoutes');
+app.use('/api/submissions', submissionRoutes);
 
-const attendanceRoutes = require("./routes/attendanceRoutes");
-app.use("/api/attendance", attendanceRoutes);
+// 8. Attendance Routes
+const attendanceRoutes = require('./routes/attendanceRoutes');
+app.use('/api/attendance', attendanceRoutes);
 
-// 5. Test Route
-=======
-// 6. Serve uploaded files
+// 9. Serve Uploaded Files
 app.use('/uploads', express.static(UPLOAD_ROOT));
 
-// 7. Default route
->>>>>>> 364ae56b5cf75fdb81ebba0232e02746d9bed68f
+// 10. Default Route
 app.get('/', (req, res) => {
-  res.send('InternCloud API is running...');
+    res.send('InternCloud API is running...');
 });
 
 // 8. Register API routes
 app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/intern', require('./routes/internRoutes'));
+app.use('/api/mentor', require('./routes/mentorRoutes'));
 app.use('/api/public', require('./routes/publicRoutes'));
 
 // 9. Error handling (must be last)

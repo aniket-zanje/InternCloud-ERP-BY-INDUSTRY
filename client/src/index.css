@@ -1,59 +1,3 @@
-<<<<<<< HEAD
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
-
-:root {
-  font-family: 'DM Sans', Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  color: #202944;
-  background: #f5f6fc;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  font-weight: 400;
-  color-scheme: light;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-html,
-body,
-#root {
-  width: 100%;
-  min-width: 320px;
-  min-height: 100%;
-  margin: 0;
-}
-
-body {
-  min-height: 100vh;
-}
-
-button,
-input,
-select,
-textarea {
-  font: inherit;
-}
-
-button {
-  cursor: pointer;
-}
-
-a {
-  color: inherit;
-}
-
-::selection {
-  background: rgba(99, 91, 255, .18);
-}
-
-:focus-visible {
-  outline: 3px solid rgba(99, 91, 255, .3);
-  outline-offset: 2px;
-}
-=======
 :root{--bg:#f4f6fb;--surface:#fff;--s2:#eef2f9;--text:#0f172a;--muted:#5b6678;--border:#e2e8f0;--brand:#1d4ed8;--soft:#e8efff;--ok:#047857;--oks:#d9f6ea;--warn:#b45309;--warns:#fef0d3;--bad:#be123c;--bads:#ffe3ea;--shadow:0 1px 2px rgba(15,23,42,.05),0 8px 24px rgba(15,23,42,.06);--onbrand:#fff;color-scheme:light;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1220;--surface:#111a2e;--s2:#16223a;--text:#e6ebf5;--muted:#9aa7bd;--border:#243049;--brand:#6b97ff;--soft:#17264a;--ok:#4ade80;--oks:#10301f;--warn:#fbbf24;--warns:#3a2d0c;--bad:#fb7185;--bads:#3b1220;--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);--onbrand:#0b1220;color-scheme:dark}}
@@ -194,4 +138,3 @@ a.nav{text-decoration:none}
 .hint{font-size:12.5px;color:var(--muted);margin-top:14px;text-align:center}
 .vrow{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--border);font-size:14px}
 .vrow:last-child{border:0}.vrow span{color:var(--muted)}.vrow b{text-align:right}
->>>>>>> 364ae56b5cf75fdb81ebba0232e02746d9bed68f
