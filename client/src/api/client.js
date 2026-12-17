@@ -44,4 +44,5 @@ export const api = {
   get: (p) => request(p),
   post: (p, opts) => request(p, { method: 'POST', ...opts }),
   put: (p, opts) => request(p, { method: 'PUT', ...opts }),
+  patch: (p, opts) => request(p, { method: 'PATCH', ...opts }),
 }

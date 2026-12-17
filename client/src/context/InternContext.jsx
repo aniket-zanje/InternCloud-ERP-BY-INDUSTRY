@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom'
 
 const InternCtx = createContext(null)
 export const useIntern = () => useContext(InternCtx)
-
+8
 /** Loads the intern profile once (header, sidebar badge, ID card) and shares it. */
 export function InternProvider({ children }) {
   const [profile, setProfile] = useState(null)
