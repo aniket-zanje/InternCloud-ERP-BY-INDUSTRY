@@ -1,4 +1,3 @@
-
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
@@ -15,6 +14,7 @@ const escapeRegex = (value) =>
 const getDashboardRoute = (role) => {
   const dashboards = {
     CANDIDATE: '/intern',
+    MENTOR: '/mentor',
     ORG_ADMIN: '/admin/organization',
     SUPER_ADMIN: '/admin'
   };

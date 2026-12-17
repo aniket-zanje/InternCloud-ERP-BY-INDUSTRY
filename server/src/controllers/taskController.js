@@ -10,6 +10,30 @@ const getUserId = (req) => req.user?.id || req.user?._id;
 const getOrganizationId = (req) =>
   req.user?.organizationId?._id || req.user?.organizationId;
 
+// Generate a unique task code if not supplied
+const generateTaskCode = (prefix = "TASK") =>
+  `${prefix}-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
+
+// Retry wrapper for Groq calls (handles 429 rate limits)
+const generateInternTaskWithRetry = async (payload, attempts = 4, delayMs = 20000) => {
+  let lastErr;
+  for (let i = 0; i < attempts; i++) {
+    try {
+      return await generateInternTask(payload);
+    } catch (err) {
+      lastErr = err;
+      const msg = String(err.message || "").toLowerCase();
+      const isRate = msg.includes("429") || msg.includes("rate");
+      if (isRate && i < attempts - 1) {
+        await new Promise((r) => setTimeout(r, delayMs));
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw lastErr;
+};
+
 
 // =====================================================
 // 1. MENTOR: ASSIGN TASK TO INTERN
@@ -45,7 +69,6 @@ exports.assignTask = async (req, res) => {
       dueDate
     } = req.body;
 
-    // Validate required fields
     if (
       !internId ||
       typeof title !== "string" ||
@@ -61,7 +84,6 @@ exports.assignTask = async (req, res) => {
       });
     }
 
-    // Validate intern ID
     if (!mongoose.isValidObjectId(internId)) {
       return res.status(400).json({
         success: false,
@@ -69,7 +91,6 @@ exports.assignTask = async (req, res) => {
       });
     }
 
-    // Find active intern assigned to this mentor
     const intern = await Intern.findOne({
       _id: internId,
       organizationId,
@@ -84,7 +105,6 @@ exports.assignTask = async (req, res) => {
       });
     }
 
-    // Validate dates
     const assigned = new Date(assignedDate);
     const due = new Date(dueDate);
 
@@ -99,14 +119,13 @@ exports.assignTask = async (req, res) => {
       });
     }
 
-    // Create task
     const task = await Task.create({
       organizationId,
       internId,
       mentorId,
       openingId: intern.openingId,
       title: title.trim(),
-      taskCode: taskCode?.trim() || undefined,
+      taskCode: taskCode?.trim() || generateTaskCode("TASK"),
       description: description.trim(),
       priority: priority || "MEDIUM",
       frequency: frequency || "ONCE",
@@ -129,7 +148,8 @@ exports.assignTask = async (req, res) => {
       message: error.code === 11000
         ? "This task code already exists in your organization."
         : "Unable to assign task.",
-      error: error.message
+      error: error.message,
+      duplicateKey: error.keyValue
     });
   }
 };
@@ -158,10 +178,7 @@ exports.getMyTasks = async (req, res) => {
       });
     }
 
-    const intern = await Intern.findOne({
-      userId,
-      organizationId
-    });
+    const intern = await Intern.findOne({ userId, organizationId });
 
     if (!intern) {
       return res.status(404).json({
@@ -185,7 +202,6 @@ exports.getMyTasks = async (req, res) => {
 
   } catch (error) {
     console.error("Get My Tasks Error:", error);
-
     return res.status(500).json({
       success: false,
       message: "Unable to fetch your tasks."
@@ -217,16 +233,10 @@ exports.getMentorTasks = async (req, res) => {
       });
     }
 
-    const tasks = await Task.find({
-      mentorId,
-      organizationId
-    })
+    const tasks = await Task.find({ mentorId, organizationId })
       .populate({
         path: "internId",
-        populate: {
-          path: "userId",
-          select: "fullName email"
-        }
+        populate: { path: "userId", select: "fullName email" }
       })
       .sort({ createdAt: -1 });
 
@@ -238,7 +248,6 @@ exports.getMentorTasks = async (req, res) => {
 
   } catch (error) {
     console.error("Get Mentor Tasks Error:", error);
-
     return res.status(500).json({
       success: false,
       message: "Unable to fetch mentor tasks."
@@ -271,17 +280,11 @@ exports.getTaskById = async (req, res) => {
       });
     }
 
-    const task = await Task.findOne({
-      _id: id,
-      organizationId
-    })
+    const task = await Task.findOne({ _id: id, organizationId })
       .populate("mentorId", "fullName email")
       .populate({
         path: "internId",
-        populate: {
-          path: "userId",
-          select: "fullName email"
-        }
+        populate: { path: "userId", select: "fullName email" }
       });
 
     if (!task) {
@@ -306,14 +309,10 @@ exports.getTaskById = async (req, res) => {
       });
     }
 
-    return res.status(200).json({
-      success: true,
-      task
-    });
+    return res.status(200).json({ success: true, task });
 
   } catch (error) {
     console.error("Get Task Error:", error);
-
     return res.status(500).json({
       success: false,
       message: "Unable to fetch task."
@@ -354,7 +353,6 @@ exports.updateTaskStatus = async (req, res) => {
       });
     }
 
-    // Candidates can only start work
     if (status !== "IN_PROGRESS") {
       return res.status(400).json({
         success: false,
@@ -362,10 +360,7 @@ exports.updateTaskStatus = async (req, res) => {
       });
     }
 
-    const intern = await Intern.findOne({
-      userId,
-      organizationId
-    });
+    const intern = await Intern.findOne({ userId, organizationId });
 
     if (!intern) {
       return res.status(404).json({
@@ -394,7 +389,6 @@ exports.updateTaskStatus = async (req, res) => {
       });
     }
 
-    // Prevent starting an overdue task
     if (new Date() > task.dueDate) {
       return res.status(400).json({
         success: false,
@@ -413,7 +407,6 @@ exports.updateTaskStatus = async (req, res) => {
 
   } catch (error) {
     console.error("Update Task Status Error:", error);
-
     return res.status(500).json({
       success: false,
       message: "Unable to update task status."
@@ -421,7 +414,10 @@ exports.updateTaskStatus = async (req, res) => {
   }
 };
 
-const { generateInternTask } = require('../services/groqService');
+
+// =====================================================
+// 6. MENTOR: AI ASSIGN TASK TO ONE INTERN
+// =====================================================
 
 exports.assignTaskWithAI = async (req, res) => {
   try {
@@ -459,7 +455,10 @@ exports.assignTaskWithAI = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Active intern assigned to you was not found.' });
     }
 
-    const ai = await generateInternTask({ domain, mode: String(mode).toUpperCase() });
+    const ai = await generateInternTaskWithRetry({
+      domain,
+      mode: String(mode).toUpperCase()
+    });
 
     const assignedDate = new Date();
     const dueDays = mode.toUpperCase() === 'HARD' ? 5 : mode.toUpperCase() === 'MEDIUM' ? 3 : 2;
@@ -471,6 +470,7 @@ exports.assignTaskWithAI = async (req, res) => {
       mentorId,
       openingId: intern.openingId,
       title: String(ai.title || 'AI Generated Task').trim(),
+      taskCode: generateTaskCode("AI"),
       description: String(ai.description || '').trim(),
       priority: ['LOW', 'MEDIUM', 'HIGH', 'URGENT'].includes(ai.priority) ? ai.priority : 'MEDIUM',
       frequency: 'ONCE',
@@ -494,8 +494,9 @@ exports.assignTaskWithAI = async (req, res) => {
   }
 };
 
+
 // =====================================================
-// 6. MENTOR: AI ASSIGN TASK TO ALL ACTIVE INTERNS
+// 7. MENTOR: AI ASSIGN TASK TO ALL ACTIVE INTERNS
 // =====================================================
 
 exports.assignTaskWithAIAll = async (req, res) => {
@@ -535,7 +536,6 @@ exports.assignTaskWithAIAll = async (req, res) => {
       });
     }
 
-    // Find all active interns assigned to this mentor
     const interns = await Intern.find({
       organizationId,
       mentorId,
@@ -549,7 +549,7 @@ exports.assignTaskWithAIAll = async (req, res) => {
       });
     }
 
-    const ai = await generateInternTask({
+    const ai = await generateInternTaskWithRetry({
       domain,
       mode: String(mode).toUpperCase()
     });
@@ -574,6 +574,7 @@ exports.assignTaskWithAIAll = async (req, res) => {
         mentorId,
         openingId: intern.openingId,
         title: String(ai.title || "AI Generated Task").trim(),
+        taskCode: `AI-${Date.now()}-${Math.floor(Math.random() * 10000)}-${String(intern._id).slice(-4)}`,
         description: String(ai.description || "").trim(),
         priority: ["LOW", "MEDIUM", "HIGH", "URGENT"].includes(ai.priority)
           ? ai.priority
