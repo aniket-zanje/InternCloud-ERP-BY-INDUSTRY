@@ -1,4 +1,3 @@
-
 const express = require('express');
 const cors = require('cors');
 const dotenv = require('dotenv');
@@ -7,7 +6,7 @@ const connectDB = require('./config/db');
 // 1. Load environment variables
 dotenv.config();
 
-// 2. Import all 20 Mongoose models
+// 2. Import all Mongoose models
 require('./models/Organization');
 require('./models/User');
 require('./models/InternshipOpening');
@@ -58,15 +57,6 @@ app.use(cors({ origin: allowedOrigins }));
 // 6. Configure body parsing
 app.use(express.json());
 
-<<<<<<< Updated upstream
-<<<<<<< HEAD
-<<<<<<< HEAD
-=======
->>>>>>> Stashed changes
-// 7. Serve uploaded files
-app.use('/uploads', express.static(UPLOAD_ROOT));
-
-// 8. Default route
 // 6. Task Routes
 const taskRoutes = require('./routes/taskRoutes');
 app.use('/api/tasks', taskRoutes);
@@ -83,28 +73,6 @@ app.use('/api/attendance', attendanceRoutes);
 app.use('/uploads', express.static(UPLOAD_ROOT));
 
 // 10. Default Route
-<<<<<<< Updated upstream
->>>>>>> feature/ankita-mentorship-execution
-=======
-// 6. Task Routes
-const taskRoutes = require('./routes/taskRoutes');
-app.use('/api/tasks', taskRoutes);
-
-// 7. Submission Routes
-const submissionRoutes = require('./routes/submissionRoutes');
-app.use('/api/submissions', submissionRoutes);
-
-// 8. Attendance Routes
-const attendanceRoutes = require('./routes/attendanceRoutes');
-app.use('/api/attendance', attendanceRoutes);
-
-// 9. Serve Uploaded Files
-app.use('/uploads', express.static(UPLOAD_ROOT));
-
-// 10. Default Route
->>>>>>> feature/ankita-mentorship-execution
-=======
->>>>>>> Stashed changes
 app.get('/', (req, res) => {
     res.send('InternCloud API is running...');
 });
