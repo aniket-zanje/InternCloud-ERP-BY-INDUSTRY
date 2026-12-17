@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const Task = require("../models/Task");
 const Intern = require("../models/Intern");
+const { generateInternTask } = require('../services/groqService');
 
 // Get logged-in user's ID
 const getUserId = (req) => req.user?.id || req.user?._id;
@@ -416,6 +417,190 @@ exports.updateTaskStatus = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Unable to update task status."
+    });
+  }
+};
+
+const { generateInternTask } = require('../services/groqService');
+
+exports.assignTaskWithAI = async (req, res) => {
+  try {
+    const mentorId = getUserId(req);
+    const organizationId = getOrganizationId(req);
+
+    if (!mentorId || !organizationId) {
+      return res.status(401).json({ success: false, message: 'Authentication information is missing.' });
+    }
+    if (req.user.role !== 'MENTOR') {
+      return res.status(403).json({ success: false, message: 'Only mentors can assign tasks.' });
+    }
+
+    const { internId, domain, mode } = req.body;
+    const allowedDomains = ['Web design', 'Android', 'AI', 'Desktop Application', 'Other'];
+    const allowedModes = ['EASY', 'MEDIUM', 'HARD'];
+
+    if (!internId || !mongoose.isValidObjectId(internId)) {
+      return res.status(400).json({ success: false, message: 'Invalid intern ID.' });
+    }
+    if (!allowedDomains.includes(domain)) {
+      return res.status(400).json({ success: false, message: 'Invalid domain.' });
+    }
+    if (!allowedModes.includes(String(mode).toUpperCase())) {
+      return res.status(400).json({ success: false, message: 'Invalid mode. Use EASY, MEDIUM or HARD.' });
+    }
+
+    const intern = await Intern.findOne({
+      _id: internId,
+      organizationId,
+      mentorId,
+      internshipStatus: 'ACTIVE',
+    });
+    if (!intern) {
+      return res.status(404).json({ success: false, message: 'Active intern assigned to you was not found.' });
+    }
+
+    const ai = await generateInternTask({ domain, mode: String(mode).toUpperCase() });
+
+    const assignedDate = new Date();
+    const dueDays = mode.toUpperCase() === 'HARD' ? 5 : mode.toUpperCase() === 'MEDIUM' ? 3 : 2;
+    const dueDate = new Date(assignedDate.getTime() + dueDays * 24 * 60 * 60 * 1000);
+
+    const task = await Task.create({
+      organizationId,
+      internId,
+      mentorId,
+      openingId: intern.openingId,
+      title: String(ai.title || 'AI Generated Task').trim(),
+      description: String(ai.description || '').trim(),
+      priority: ['LOW', 'MEDIUM', 'HIGH', 'URGENT'].includes(ai.priority) ? ai.priority : 'MEDIUM',
+      frequency: 'ONCE',
+      assignedDate,
+      dueDate,
+      status: 'ASSIGNED',
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: 'AI task generated and assigned successfully.',
+      task,
+    });
+  } catch (error) {
+    console.error('AI Assign Task Error:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Unable to generate AI task.',
+      error: error.message,
+    });
+  }
+};
+
+// =====================================================
+// 6. MENTOR: AI ASSIGN TASK TO ALL ACTIVE INTERNS
+// =====================================================
+
+exports.assignTaskWithAIAll = async (req, res) => {
+  try {
+    const mentorId = getUserId(req);
+    const organizationId = getOrganizationId(req);
+
+    if (!mentorId || !organizationId) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication information is missing."
+      });
+    }
+
+    if (req.user.role !== "MENTOR") {
+      return res.status(403).json({
+        success: false,
+        message: "Only mentors can assign tasks."
+      });
+    }
+
+    const { domain, mode } = req.body;
+    const allowedDomains = ["Web design", "Android", "AI", "Desktop Application", "Other"];
+    const allowedModes = ["EASY", "MEDIUM", "HARD"];
+
+    if (!allowedDomains.includes(domain)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid domain."
+      });
+    }
+
+    if (!allowedModes.includes(String(mode).toUpperCase())) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid mode. Use EASY, MEDIUM or HARD."
+      });
+    }
+
+    // Find all active interns assigned to this mentor
+    const interns = await Intern.find({
+      organizationId,
+      mentorId,
+      internshipStatus: "ACTIVE"
+    });
+
+    if (!interns.length) {
+      return res.status(404).json({
+        success: false,
+        message: "No active interns assigned to you were found."
+      });
+    }
+
+    const ai = await generateInternTask({
+      domain,
+      mode: String(mode).toUpperCase()
+    });
+
+    const assignedDate = new Date();
+    const dueDays =
+      String(mode).toUpperCase() === "HARD"
+        ? 5
+        : String(mode).toUpperCase() === "MEDIUM"
+        ? 3
+        : 2;
+    const dueDate = new Date(
+      assignedDate.getTime() + dueDays * 24 * 60 * 60 * 1000
+    );
+
+    const created = [];
+
+    for (const intern of interns) {
+      const task = await Task.create({
+        organizationId,
+        internId: intern._id,
+        mentorId,
+        openingId: intern.openingId,
+        title: String(ai.title || "AI Generated Task").trim(),
+        description: String(ai.description || "").trim(),
+        priority: ["LOW", "MEDIUM", "HIGH", "URGENT"].includes(ai.priority)
+          ? ai.priority
+          : "MEDIUM",
+        frequency: "ONCE",
+        assignedDate,
+        dueDate,
+        status: "ASSIGNED"
+      });
+      created.push(task);
+    }
+
+    return res.status(201).json({
+      success: true,
+      message: `AI task generated and assigned to ${created.length} active intern(s).`,
+      count: created.length,
+      task: created[0],
+      tasks: created
+    });
+
+  } catch (error) {
+    console.error("AI Assign All Task Error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to generate AI task.",
+      error: error.message
     });
   }
 };
