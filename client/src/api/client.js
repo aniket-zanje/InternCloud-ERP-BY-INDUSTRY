@@ -52,5 +52,4 @@ export const api = {
   get: (p) => request(p),
   post: (p, opts) => request(p, { method: 'POST', ...opts }),
   put: (p, opts) => request(p, { method: 'PUT', ...opts }),
-  delete: (p, opts) => request(p, { method: 'DELETE', ...opts }),
 }

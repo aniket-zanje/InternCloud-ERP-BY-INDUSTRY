@@ -8,8 +8,6 @@ import { IconSprite } from './components/Icon'
 import ProtectedRoute from './components/ProtectedRoute'
 
 import DashboardLayout from './layout/DashboardLayout'
-import MentorLayout from './layout/MentorLayout'
-import SuperAdminLayout from './layout/SuperAdminLayout'
 
 import Login from './pages/Login'
 import SignedOut from './pages/SignedOut'
@@ -22,38 +20,6 @@ import Attendance from './pages/Attendance'
 import AiScore from './pages/AiScore'
 import Certificate from './pages/Certificate'
 
-import SuperAdminDashboard from './pages/SuperAdminDashboard'
-
-import {
-  OrganizationsPage,
-  UsersPage,
-  ReportsPage,
-  SettingsPage,
-  AuditPage,
-} from './pages/SuperAdminPages'
-
-import PublicHome, {
-  AboutPage,
-  ApplyPage,
-  CompaniesPage,
-  DomainsPage,
-  PublicListings,
-} from './pages/PublicSite'
-
-import './public.css'
-import './public-responsive.css'
-import './public-polish.css'
-import './public-catalog.css'
-
-import MentorOverview from './pages/mentor/MentorOverview'
-import MentorInterns from './pages/mentor/MentorInterns'
-import MentorInternDetail from './pages/mentor/MentorInternDetail'
-import MentorAssignTask from './pages/mentor/MentorAssignTask'
-import MentorTasks from './pages/mentor/MentorTasks'
-import MentorReviews from './pages/mentor/MentorReviews'
-import MentorAttendance from './pages/mentor/MentorAttendance'
-import MentorPerformance from './pages/mentor/MentorPerformance'
-
 export default function App() {
   return (
     <BrowserRouter>
@@ -64,45 +30,6 @@ export default function App() {
             <IconSprite />
 
             <Routes>
-
-              {/* Public Routes */}
-
-              <Route path="/" element={<PublicHome />} />
-
-              <Route path="/about" element={<AboutPage />} />
-
-              <Route path="/companies" element={<CompaniesPage />} />
-
-              <Route path="/domains" element={<DomainsPage />} />
-
-              <Route path="/internships" element={<PublicListings />} />
-
-              <Route
-                path="/internships/trending"
-                element={<PublicListings />}
-              />
-
-              <Route
-                path="/internships/domain/:domainSlug"
-                element={<PublicListings />}
-              />
-
-              <Route
-                path="/companies/:companyCode"
-                element={<PublicListings />}
-              />
-
-              <Route
-                path="/apply/:openingId"
-                element={
-                  <ProtectedRoute allowedRoles={['CANDIDATE']}>
-                    <ApplyPage />
-                  </ProtectedRoute>
-                }
-              />
-
-              {/* Authentication Routes */}
-
               <Route path="/login" element={<Login />} />
 
               <Route path="/signed-out" element={<SignedOut />} />
@@ -142,6 +69,7 @@ export default function App() {
 
               {/* Candidate / Intern Dashboard */}
 
+              {/* Existing Intern Dashboard */}
               <Route
                 path="/intern"
                 element={
@@ -163,52 +91,7 @@ export default function App() {
                 <Route path="certificate" element={<Certificate />} />
               </Route>
 
-              {/* Mentor Dashboard */}
-
-              <Route
-                path="/mentor"
-                element={
-                  <ProtectedRoute allowedRoles={['MENTOR']}>
-                    <MentorLayout />
-                  </ProtectedRoute>
-                }
-              >
-                <Route index element={<MentorOverview />} />
-
-                <Route path="interns" element={<MentorInterns />} />
-
-                <Route
-                  path="interns/:internId"
-                  element={<MentorInternDetail />}
-                />
-
-                <Route
-                  path="assign-tasks"
-                  element={<MentorAssignTask />}
-                />
-
-                <Route path="tasks" element={<MentorTasks />} />
-
-                <Route path="reviews" element={<MentorReviews />} />
-
-                <Route
-                  path="attendance"
-                  element={<MentorAttendance />}
-                />
-
-                <Route
-                  path="performance"
-                  element={<MentorPerformance />}
-                />
-              </Route>
-
-              {/* Default Route */}
-
-              <Route
-                path="*"
-                element={<Navigate to="/" replace />}
-              />
-
+              <Route path="*" element={<Navigate to="/intern" replace />} />
             </Routes>
 
           </PrintProvider>

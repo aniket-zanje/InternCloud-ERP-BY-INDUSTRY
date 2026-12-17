@@ -59,10 +59,29 @@ app.use(cors({ origin: allowedOrigins }));
 app.use(express.json());
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 // 7. Serve uploaded files
 app.use('/uploads', express.static(UPLOAD_ROOT));
 
 // 8. Default route
+=======
+// 6. Task Routes
+const taskRoutes = require('./routes/taskRoutes');
+app.use('/api/tasks', taskRoutes);
+
+// 7. Submission Routes
+const submissionRoutes = require('./routes/submissionRoutes');
+app.use('/api/submissions', submissionRoutes);
+
+// 8. Attendance Routes
+const attendanceRoutes = require('./routes/attendanceRoutes');
+app.use('/api/attendance', attendanceRoutes);
+
+// 9. Serve Uploaded Files
+app.use('/uploads', express.static(UPLOAD_ROOT));
+
+// 10. Default Route
+>>>>>>> feature/ankita-mentorship-execution
 =======
 // 6. Task Routes
 const taskRoutes = require('./routes/taskRoutes');

@@ -16,7 +16,12 @@ import {
 import { useAuth } from '../context/AuthContext'
 
 export default function Login() {
+<<<<<<< HEAD
   const { user, booting, login, logout } = useAuth()
+=======
+  const { user, login, logout } = useAuth()
+
+>>>>>>> feature/ankita-mentorship-execution
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -26,10 +31,15 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false)
   const [remember, setRemember] = useState(true)
 
+<<<<<<< HEAD
+=======
+  // Redirect based on user role
+>>>>>>> feature/ankita-mentorship-execution
   const getDashboardPath = (role) => {
     switch (role) {
       case 'CANDIDATE':
         return '/intern'
+<<<<<<< HEAD
       case 'MENTOR':
         return '/mentor'
       case 'SUPER_ADMIN':
@@ -72,10 +82,46 @@ export default function Login() {
 
     const form = event.currentTarget
 
+=======
+
+      case 'MENTOR':
+        return '/mentor'
+
+      default:
+        return null
+    }
+  }
+
+  // Already logged-in user
+  const dashboardPath = getDashboardPath(user?.role)
+
+  if (dashboardPath) {
+    const requestedPath = location.state?.from
+
+    const validPath =
+      typeof requestedPath === 'string' &&
+      requestedPath.startsWith(dashboardPath + '/')
+
+    return (
+      <Navigate
+        to={validPath ? requestedPath : dashboardPath}
+        replace
+      />
+    )
+  }
+
+  // Login submit
+  const submit = async (e) => {
+    e.preventDefault()
+
+    const form = e.currentTarget
+
+>>>>>>> feature/ankita-mentorship-execution
     setBusy(true)
     setError('')
 
     try {
+<<<<<<< HEAD
       const authenticatedUser = await login(
         form.elements.namedItem('email')?.value || '',
         form.elements.namedItem('password')?.value || '',
@@ -91,10 +137,33 @@ export default function Login() {
         return
       }
 
+=======
+      // Login using email and password
+      const loggedInUser = await login(
+        form.email.value.trim(),
+        form.password.value,
+        form.org?.value || ''
+      )
+
+      const dashboard = getDashboardPath(loggedInUser.role)
+
+      // Check user role
+      if (!dashboard) {
+        await logout()
+        setError(
+          'This account does not have access to this portal.'
+        )
+        setBusy(false)
+        return
+      }
+
+      // Navigate according to role
+>>>>>>> feature/ankita-mentorship-execution
       const requestedPath = location.state?.from
 
       const validPath =
         typeof requestedPath === 'string' &&
+<<<<<<< HEAD
         (requestedPath === destination ||
           requestedPath.startsWith(`${destination}/`))
 
@@ -102,18 +171,32 @@ export default function Login() {
         validPath ? requestedPath : destination,
         { replace: true }
       )
+=======
+        requestedPath.startsWith(dashboard + '/')
+
+      navigate(
+        validPath ? requestedPath : dashboard,
+        { replace: true }
+      )
+
+>>>>>>> feature/ankita-mentorship-execution
     } catch (err) {
       if (err.code === 'ORG_REQUIRED') {
         setNeedOrg(true)
       }
 
+<<<<<<< HEAD
       setError(err.message || 'Unable to sign in. Please try again.')
     } finally {
+=======
+      setError(err.message || 'Login failed. Please try again.')
+>>>>>>> feature/ankita-mentorship-execution
       setBusy(false)
     }
   }
 
   return (
+<<<<<<< HEAD
     <main className="login-shell">
       <section
         className="login-visual"
@@ -329,5 +412,81 @@ export default function Login() {
         </div>
       </section>
     </main>
+=======
+    <div className="auth">
+      <div className="box">
+
+        <div className="logo">
+          <b>I</b> InternCloud
+        </div>
+
+        <h2>Sign in to InternCloud</h2>
+
+        <p className="sub">
+          Login using your registered email and password.
+        </p>
+
+        <form onSubmit={submit}>
+
+          {error && (
+            <div className="err" role="alert">
+              {error}
+            </div>
+          )}
+
+          <div className="fld">
+            <label htmlFor="email">Email</label>
+
+            <input
+              id="email"
+              name="email"
+              type="email"
+              placeholder="Enter your email"
+              autoComplete="username"
+              required
+              autoFocus
+            />
+          </div>
+
+          <div className="fld">
+            <label htmlFor="password">Password</label>
+
+            <input
+              id="password"
+              name="password"
+              type="password"
+              placeholder="Enter your password"
+              autoComplete="current-password"
+              required
+            />
+          </div>
+
+          {needOrg && (
+            <div className="fld">
+              <label htmlFor="org">
+                Organization code
+              </label>
+
+              <input
+                id="org"
+                name="org"
+                placeholder="e.g. SQI"
+                required
+              />
+            </div>
+          )}
+
+          <button
+            className="btn btn-p"
+            type="submit"
+            disabled={busy}
+          >
+            {busy ? 'Signing in...' : 'Sign in'}
+          </button>
+
+        </form>
+      </div>
+    </div>
+>>>>>>> feature/ankita-mentorship-execution
   )
 }
