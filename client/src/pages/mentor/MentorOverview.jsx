@@ -99,7 +99,7 @@ export default function MentorOverview() {
           <h2>Your mentoring, at a glance.</h2>
           <p>Track assigned work, follow intern progress and review submissions from one place.</p>
           <div className="mentor-welcome-actions">
-            <Link to="/mentor/assign-tasks" className="mentor-primary-action">＋ Assign a task</Link>
+            <Link to="/mentor/assign-task" className="mentor-primary-action">＋ Assign a task</Link>
             <Link to="/mentor/interns" className="mentor-secondary-action">View my interns <span>→</span></Link>
           </div>
         </div>
@@ -155,7 +155,7 @@ export default function MentorOverview() {
         </div>
         <div className="mentor-task-tools"><label className="mentor-search"><span>⌕</span><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search intern or task…" /></label><span className="mentor-result-count">{filteredTasks.length} shown</span></div>
         {filteredTasks.length === 0 ? (
-          <div className="mentor-empty"><div>▤</div><h4>{tasks.length ? 'No matching tasks found' : 'No tasks assigned yet'}</h4><p>{tasks.length ? 'Try another search term.' : 'Assign your first task to start tracking intern progress.'}</p>{!tasks.length && <Link to="/mentor/assign-tasks" className="mentor-primary-action">＋ Assign a task</Link>}</div>
+          <div className="mentor-empty"><div>▤</div><h4>{tasks.length ? 'No matching tasks found' : 'No tasks assigned yet'}</h4><p>{tasks.length ? 'Try another search term.' : 'Assign your first task to start tracking intern progress.'}</p>{!tasks.length && <Link to="/mentor/assign-task" className="mentor-primary-action">＋ Assign a task</Link>}</div>
         ) : (
           <div className="mentor-table-wrap"><table className="mentor-task-table"><thead><tr><th>INTERN</th><th>TASK DETAILS</th><th>PRIORITY</th><th>DUE DATE</th><th>STATUS</th></tr></thead><tbody>
             {filteredTasks.map(task => {
