@@ -8,7 +8,7 @@ import Modal from '../components/Modal'
 const VIEWS = [
   ['/mentor', 'Dashboard', 'home', true],
   ['/mentor/interns', 'My Interns', 'id'],
-  ['/mentor/assign-tasks', 'Assign Tasks', 'task'],
+  ['/mentor/assign-task', 'Assign Tasks', 'task'],
   ['/mentor/reviews', 'Review Submissions', 'score'],
   ['/mentor/attendance', 'Attendance', 'cal'],
   ['/mentor/performance', 'Performance', 'score'],
