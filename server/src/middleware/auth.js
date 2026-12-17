@@ -61,4 +61,11 @@ const requireSuperAdmin = asyncHandler(async (req, res, next) => {
   next();
 });
 
-module.exports = { protect, requireIntern, requireSuperAdmin };
+const requireOrgAdmin = asyncHandler(async (req, res, next) => {
+  if (req.user.role !== 'ORG_ADMIN') {
+    throw httpError(403, 'Organization administrator access required');
+  }
+  next();
+});
+
+module.exports = { protect, requireIntern, requireSuperAdmin, requireOrgAdmin };

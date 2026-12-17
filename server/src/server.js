@@ -58,13 +58,15 @@ app.use(cors({ origin: allowedOrigins }));
 // 6. Configure body parsing
 app.use(express.json());
 
+<<<<<<< Updated upstream
 <<<<<<< HEAD
 <<<<<<< HEAD
+=======
+>>>>>>> Stashed changes
 // 7. Serve uploaded files
 app.use('/uploads', express.static(UPLOAD_ROOT));
 
 // 8. Default route
-=======
 // 6. Task Routes
 const taskRoutes = require('./routes/taskRoutes');
 app.use('/api/tasks', taskRoutes);
@@ -81,6 +83,7 @@ app.use('/api/attendance', attendanceRoutes);
 app.use('/uploads', express.static(UPLOAD_ROOT));
 
 // 10. Default Route
+<<<<<<< Updated upstream
 >>>>>>> feature/ankita-mentorship-execution
 =======
 // 6. Task Routes
@@ -100,6 +103,8 @@ app.use('/uploads', express.static(UPLOAD_ROOT));
 
 // 10. Default Route
 >>>>>>> feature/ankita-mentorship-execution
+=======
+>>>>>>> Stashed changes
 app.get('/', (req, res) => {
     res.send('InternCloud API is running...');
 });

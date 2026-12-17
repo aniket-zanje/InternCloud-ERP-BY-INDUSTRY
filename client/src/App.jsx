@@ -8,6 +8,12 @@ import { IconSprite } from './components/Icon'
 import ProtectedRoute from './components/ProtectedRoute'
 
 import DashboardLayout from './layout/DashboardLayout'
+<<<<<<< Updated upstream
+=======
+import MentorLayout from './layout/MentorLayout'
+import SuperAdminLayout from './layout/SuperAdminLayout'
+import OrganizationAdminLayout from './layout/OrganizationAdminLayout'
+>>>>>>> Stashed changes
 
 import Login from './pages/Login'
 import SignedOut from './pages/SignedOut'
@@ -20,6 +26,46 @@ import Attendance from './pages/Attendance'
 import AiScore from './pages/AiScore'
 import Certificate from './pages/Certificate'
 
+<<<<<<< Updated upstream
+=======
+import SuperAdminDashboard from './pages/SuperAdminDashboard'
+import OrganizationAdminDashboard from './pages/OrganizationAdminDashboard'
+import OrganizationInternships from './pages/OrganizationInternships'
+import OrganizationApplications from './pages/OrganizationApplications'
+import OrganizationActiveApplicants from './pages/OrganizationActiveApplicants'
+
+import {
+  OrganizationsPage,
+  UsersPage,
+  ReportsPage,
+  SettingsPage,
+  AuditPage,
+} from './pages/SuperAdminPages'
+
+import PublicHome, {
+  AboutPage,
+  ApplyPage,
+  CompaniesPage,
+  DomainsPage,
+  PublicListings,
+} from './pages/PublicSite'
+
+import './public.css'
+import './public-responsive.css'
+import './public-polish.css'
+import './public-catalog.css'
+import './organization-admin.css'
+
+import MentorOverview from './pages/mentor/MentorOverview'
+import MentorInterns from './pages/mentor/MentorInterns'
+import MentorInternDetail from './pages/mentor/MentorInternDetail'
+import MentorAssignTask from './pages/mentor/MentorAssignTask'
+import MentorTasks from './pages/mentor/MentorTasks'
+import MentorReviews from './pages/mentor/MentorReviews'
+import MentorAttendance from './pages/mentor/MentorAttendance'
+import MentorPerformance from './pages/mentor/MentorPerformance'
+
+>>>>>>> Stashed changes
 export default function App() {
   return (
     <BrowserRouter>
@@ -60,11 +106,20 @@ export default function App() {
                 <Route path="settings" element={<SettingsPage />} />
 
                 <Route path="audit" element={<AuditPage />} />
+              </Route>
 
-                <Route
-                  path="organization"
-                  element={<OrganizationsPage />}
-                />
+              <Route
+                path="/admin/organization"
+                element={
+                  <ProtectedRoute allowedRoles={['ORG_ADMIN']}>
+                    <OrganizationAdminLayout />
+                  </ProtectedRoute>
+                }
+              >
+                <Route index element={<OrganizationAdminDashboard />} />
+                <Route path="internships" element={<OrganizationInternships />} />
+                <Route path="applications" element={<OrganizationApplications />} />
+                <Route path="active-applicants" element={<OrganizationActiveApplicants />} />
               </Route>
 
               {/* Candidate / Intern Dashboard */}

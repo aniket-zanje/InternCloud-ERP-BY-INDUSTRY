@@ -17,6 +17,40 @@ const httpError = require('../utils/httpError');
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+exports.getOrganizationProfile = asyncHandler(async (req, res) => {
+  if (!req.user.organizationId) {
+    throw httpError(403, 'Organization is not assigned to this account');
+  }
+
+  const [organization, users, interns, mentors, openings] = await Promise.all([
+    Organization.findById(req.user.organizationId).lean(),
+    User.countDocuments({ organizationId: req.user.organizationId }),
+    Intern.countDocuments({ organizationId: req.user.organizationId, internshipStatus: 'ACTIVE' }),
+    User.countDocuments({ organizationId: req.user.organizationId, role: 'MENTOR', status: 'ACTIVE' }),
+    InternshipOpening.countDocuments({ organizationId: req.user.organizationId })
+  ]);
+
+  if (!organization) {
+    throw httpError(404, 'Organization not found');
+  }
+
+  res.json({
+    organization: {
+      id: organization._id,
+      name: organization.organizationName,
+      code: organization.organizationCode,
+      email: organization.email,
+      phone: organization.phone,
+      industry: organization.industry,
+      address: organization.address,
+      status: organization.status,
+      accessStartDate: organization.accessStartDate,
+      accessEndDate: organization.accessEndDate
+    },
+    stats: { users, interns, mentors, openings }
+  });
+});
+
 const recordAdminAction = async ({ organizationId, performedBy, action, module, entityId, entityType, newValue }) => {
   if (!organizationId) return;
   await Promise.all([

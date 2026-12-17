@@ -25,9 +25,18 @@ const userSchema = new mongoose.Schema({
     trim: true,
     match: [/^\S+@\S+\.\S+$/, 'Please use a valid email address']
   },
+  studentId: {
+    type: String,
+    trim: true,
+    uppercase: true
+  },
   passwordHash: {
     type: String,
     required: [true, 'Password hash is required']
+  },
+  credentialVault: {
+    type: String,
+    select: false
   },
   phone: {
     type: String,
@@ -64,5 +73,6 @@ const userSchema = new mongoose.Schema({
 
 // Unique email per organization (Super Admin handled via global email policy)
 userSchema.index({ organizationId: 1, email: 1 }, { unique: true });
+userSchema.index({ studentId: 1 }, { unique: true, sparse: true });
 
 module.exports = mongoose.model('User', userSchema);

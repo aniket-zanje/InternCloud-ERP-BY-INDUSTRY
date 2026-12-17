@@ -1,8 +1,23 @@
 const router = require('express').Router();
-const { protect, requireSuperAdmin } = require('../middleware/auth');
+const { protect, requireSuperAdmin, requireOrgAdmin } = require('../middleware/auth');
 const admin = require('../controllers/adminController');
+const organizationAdmin = require('../controllers/organizationAdminController');
 
-router.use(protect, requireSuperAdmin);
+router.use(protect);
+router.get('/organization-profile', requireOrgAdmin, admin.getOrganizationProfile);
+router.get('/organization/dashboard', requireOrgAdmin, organizationAdmin.getDashboard);
+router.get('/organization/openings', requireOrgAdmin, organizationAdmin.getOpenings);
+router.post('/organization/openings', requireOrgAdmin, organizationAdmin.createOpening);
+router.put('/organization/openings/:openingId', requireOrgAdmin, organizationAdmin.updateOpening);
+router.delete('/organization/openings/:openingId', requireOrgAdmin, organizationAdmin.deleteOpening);
+router.get('/organization/applications', requireOrgAdmin, organizationAdmin.getApplications);
+router.put('/organization/applications/:applicationId/status', requireOrgAdmin, organizationAdmin.updateApplicationStatus);
+router.get('/organization/active-applicants', requireOrgAdmin, organizationAdmin.getActiveApplicants);
+router.post('/organization/applications/:applicationId/credentials', requireOrgAdmin, organizationAdmin.getApplicantCredentials);
+router.get('/organization/announcements', requireOrgAdmin, organizationAdmin.getAnnouncements);
+router.post('/organization/announcements', requireOrgAdmin, organizationAdmin.createAnnouncement);
+
+router.use(requireSuperAdmin);
 
 router.get('/overview', admin.getOverview);
 router.get('/organizations', admin.getOrganizations);

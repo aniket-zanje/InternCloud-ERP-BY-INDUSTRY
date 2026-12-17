@@ -48,6 +48,7 @@ const publicUser = (user) => ({
   id: String(user._id),
   fullName: user.fullName,
   email: user.email,
+  studentId: user.studentId,
   role: user.role
 });
 
@@ -76,9 +77,9 @@ const checkOrganization = async (user) => {
 
 // POST /api/auth/login
 exports.login = asyncHandler(async (req, res) => {
-  const email = String(req.body.email || '')
-    .trim()
-    .toLowerCase();
+  const loginId = String(req.body.email || req.body.username || '').trim();
+  const email = loginId.toLowerCase();
+  const studentId = loginId.toUpperCase();
 
   const password = String(req.body.password || '');
 
@@ -95,7 +96,9 @@ exports.login = asyncHandler(async (req, res) => {
   }
 
   // 2. Find users with this email
-  let candidates = await User.find({ email });
+  let candidates = await User.find({
+    $or: [{ email }, { studentId }]
+  });
 
   if (!candidates.length) {
     throw httpError(401, 'Invalid email or password');

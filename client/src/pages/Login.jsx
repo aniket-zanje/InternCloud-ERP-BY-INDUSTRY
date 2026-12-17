@@ -311,15 +311,15 @@ export default function Login() {
             )}
 
             <div className="login-fld">
-              <label htmlFor="email">Work email</label>
+              <label htmlFor="email">Email or student ID</label>
               <div className="login-input">
                 <Mail size={18} />
                 <input
                   id="email"
                   name="email"
-                  type="email"
+                  type="text"
                   autoComplete="username"
-                  placeholder="name@organization.com"
+                  placeholder="name@organization.com or student ID"
                   required
                   autoFocus
                 />
