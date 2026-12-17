@@ -6,17 +6,6 @@ const Evaluation = require('../models/Evaluation');
 
 const { toKey, TZ } = require('../utils/dates');
 
-// Scoring formula version
-const SCORING_VERSION = 2;
-
-// Weekly performance weights
-const SCORE_WEIGHTS = {
-  taskCompletion: 0.35,
-  attendance: 0.25,
-  evaluation: 0.25,
-  onTimeSubmission: 0.15
-};
-
 // Add or subtract calendar days safely.
 function addDays(dateKey, amount) {
   const [year, month, day] = dateKey.split('-').map(Number);
@@ -38,8 +27,8 @@ function getLastCompletedWeek(referenceDate = new Date()) {
     Date.UTC(year, month - 1, day)
   ).getUTCDay();
 
-  // Sunday is day 0.
-  // If today is Sunday, use the previous Sunday.
+  // Sunday is day 0. If today is Sunday,
+  // use the previous Sunday as the completed week-end.
   const daysSinceCompletedSunday = weekday === 0
     ? 7
     : weekday;
@@ -71,67 +60,6 @@ function getLevel(score) {
   return 'Needs Improvement';
 }
 
-// Calculate weekly performance score.
-// Missing metrics are excluded and remaining weights normalized.
-function calculatePerformanceScore({
-  taskCompletionPercent,
-  attendancePercent,
-  evaluationScore,
-  onTimeSubmissionPercent
-}) {
-  const weightedMetrics = [
-    {
-      name: 'taskCompletion',
-      value: taskCompletionPercent,
-      weight: SCORE_WEIGHTS.taskCompletion
-    },
-    {
-      name: 'attendance',
-      value: attendancePercent,
-      weight: SCORE_WEIGHTS.attendance
-    },
-    {
-      name: 'evaluation',
-      value: evaluationScore,
-      weight: SCORE_WEIGHTS.evaluation
-    },
-    {
-      name: 'onTimeSubmission',
-      value: onTimeSubmissionPercent,
-      weight: SCORE_WEIGHTS.onTimeSubmission
-    }
-  ].filter(
-    ({ value }) =>
-      typeof value === 'number' &&
-      Number.isFinite(value) &&
-      value >= 0 &&
-      value <= 100
-  );
-
-  const totalWeight = weightedMetrics.reduce(
-    (sum, metric) => sum + metric.weight,
-    0
-  );
-
-  const weightedScore = weightedMetrics.reduce(
-    (sum, metric) =>
-      sum + metric.value * metric.weight,
-    0
-  );
-
-  const score = totalWeight > 0
-    ? Math.round(weightedScore / totalWeight)
-    : null;
-
-  return {
-    score,
-    availableMetrics: weightedMetrics.map(
-      (metric) => metric.name
-    ),
-    totalWeight
-  };
-}
-
 // Calculate weekly performance metrics for an intern.
 async function calculateWeeklyMetrics(
   intern,
@@ -152,7 +80,8 @@ async function calculateWeeklyMetrics(
     internId: intern._id
   }).lean();
 
-  // 2. Count tasks whose due dates fall within the reporting week.
+  // 2. Count only tasks whose due dates fall
+  // within the reporting week.
   const weeklyTasks = allTasks.filter((task) => {
     if (!task.dueDate) return false;
 
@@ -163,7 +92,8 @@ async function calculateWeeklyMetrics(
 
   const taskIds = weeklyTasks.map((task) => task._id);
 
-  // 3. Fetch submissions received by the end of the reporting week.
+  // 3. Fetch submissions received by the end
+  // of the reporting week.
   const submissions = taskIds.length
     ? await TaskSubmission.find({
         organizationId: intern.organizationId,
@@ -182,7 +112,8 @@ async function calculateWeeklyMetrics(
         .lean()
     : [];
 
-  // 4. Keep the latest submission attempt for each task.
+  // 4. Keep the latest submission attempt
+  // for each task.
   const latestSubmissions = new Map();
 
   for (const submission of submissions) {
@@ -212,8 +143,8 @@ async function calculateWeeklyMetrics(
 
     if (!submission) continue;
 
-    // A review after the reporting week must not affect
-    // this week's historical report.
+    // A review made after the reporting week
+    // must not affect this week's historical report.
     const reviewedWithinWeek =
       submission.reviewedAt &&
       new Date(submission.reviewedAt) <= weekEndDate;
@@ -289,7 +220,7 @@ async function calculateWeeklyMetrics(
       )
     : null;
 
-  // 8. Fetch evaluations recorded during the reporting week.
+  // 8. Fetch evaluations recorded during this reporting week.
   const allEvaluations = await Evaluation.find({
     organizationId: intern.organizationId,
     internId: intern._id
@@ -337,16 +268,32 @@ async function calculateWeeklyMetrics(
       )
     : null;
 
-  // 10. Calculate normalized weekly performance score.
-  const performanceResult = calculatePerformanceScore({
-    taskCompletionPercent,
-    attendancePercent,
-    evaluationScore,
-    onTimeSubmissionPercent
-  });
+  // 10. Calculate the backend performance score.
+  // Missing metrics are excluded and remaining weights normalized.
+  const weightedMetrics = [
+    { value: taskCompletionPercent, weight: 0.4 },
+    { value: attendancePercent, weight: 0.3 },
+    { value: evaluationScore, weight: 0.3 }
+  ].filter(
+    (metric) =>
+      metric.value !== null &&
+      Number.isFinite(metric.value)
+  );
 
-  const { score, availableMetrics, totalWeight } =
-    performanceResult;
+  const totalWeight = weightedMetrics.reduce(
+    (sum, metric) => sum + metric.weight,
+    0
+  );
+
+  const score = totalWeight
+    ? Math.round(
+        weightedMetrics.reduce(
+          (sum, metric) =>
+            sum + metric.value * metric.weight,
+          0
+        ) / totalWeight
+      )
+    : null;
 
   // 11. Return weekly performance metrics.
   return {
@@ -359,14 +306,6 @@ async function calculateWeeklyMetrics(
     level: score === null
       ? 'Not Available'
       : getLevel(score),
-
-    scoringVersion: SCORING_VERSION,
-
-    scoringDetails: {
-      weights: SCORE_WEIGHTS,
-      availableMetrics,
-      totalWeight
-    },
 
     metrics: {
       tasksDue: weeklyTasks.length,
@@ -400,8 +339,5 @@ async function calculateWeeklyMetrics(
 
 module.exports = {
   calculateWeeklyMetrics,
-  calculatePerformanceScore,
-  getLastCompletedWeek,
-  SCORE_WEIGHTS,
-  SCORING_VERSION
+  getLastCompletedWeek
 };
